@@ -9,14 +9,31 @@ export function localDateISO(d: Date = new Date()): string {
   return `${d.getFullYear()}-${month}-${day}`;
 }
 
+/** '2026-12-18' -> local midnight. new Date('2026-12-18') is UTC midnight, the day before in America. */
+export function fromLocalISO(iso: string): Date {
+  const [year, month, day] = iso.split('-').map(Number);
+  return new Date(year, month - 1, day);
+}
+
+/** True for a date that exists, written as YYYY-MM-DD. */
+export function isLocalISO(value: string): boolean {
+  return /^\d{4}-\d{2}-\d{2}$/.test(value) && localDateISO(fromLocalISO(value)) === value;
+}
+
+export function addDaysISO(iso: string, days: number): string {
+  const date = fromLocalISO(iso);
+  date.setDate(date.getDate() + days);
+  return localDateISO(date);
+}
+
 /** The local date `years` years before `from`, as YYYY-MM-DD. */
 export function yearsAgoISO(years: number, from: Date = new Date()): string {
   return localDateISO(new Date(from.getFullYear() - years, from.getMonth(), from.getDate()));
 }
 
-/** '2026-12-18T…' -> 'Fri, 18 Dec' in the user's language. The year is added when it is not this year. */
+/** '2026-12-18T…' or '2026-12-18' -> 'Fri, 18 Dec' in the user's language. The year is added when it is not this year. */
 export function formatDay(iso: string): string {
-  const date = new Date(iso);
+  const date = isLocalISO(iso) ? fromLocalISO(iso) : new Date(iso);
   return date.toLocaleDateString(undefined, {
     weekday: 'short',
     day: 'numeric',

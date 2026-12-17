@@ -72,6 +72,18 @@ def test_failed_range_check_uses_the_fallback():
     assert log.finish.call_args.args[1].status == 'fallback'
 
 
+def test_deadline_covers_all_attempts():
+    async def slow(*args):
+        await asyncio.sleep(5)
+    provider = FakeProvider()
+    provider.complete = slow
+    log = MagicMock(reserve=MagicMock(return_value=uuid4()))
+    with pytest.raises(ProviderError) as exc:
+        ask(provider, log, deadline_seconds=0.02)
+    assert exc.value.code == 'provider_timeout'
+    assert log.finish.call_args.args[1].status == 'provider_timeout'
+
+
 def test_memory_limits_are_hourly_daily_and_per_user():
     log = MemoryUsageLog(hourly=2, daily=3)
     a, b = uuid4(), uuid4()

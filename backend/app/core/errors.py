@@ -3,6 +3,7 @@ import logging
 from fastapi import FastAPI
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
+from sqlalchemy.exc import SQLAlchemyError
 from starlette.exceptions import HTTPException
 
 logger = logging.getLogger(__name__)
@@ -24,6 +25,8 @@ class ProviderError(AppError):
         self.retryable = retryable
 
 
+# Postgres: undefined table, column or function
+MISSING_MIGRATION = {"42P01", "42703", "42883"}
 HTTP_CODES = {401: "unauthorized", 403: "forbidden", 404: "not_found", 405: "method_not_allowed"}
 
 
@@ -44,6 +47,14 @@ def register_error_handlers(app: FastAPI) -> None:
     async def http_error(request, exc: HTTPException):
         return error_response(exc.status_code, HTTP_CODES.get(exc.status_code, "http_error"),
                               str(exc.detail), exc.headers)
+
+    @app.exception_handler(SQLAlchemyError)
+    async def database_error(request, exc: SQLAlchemyError):
+        sqlstate = getattr(getattr(exc, "orig", None), "sqlstate", None)
+        logger.error("%s %s failed: %s sqlstate=%s", request.method, request.url.path, type(exc).__name__, sqlstate)
+        if sqlstate in MISSING_MIGRATION:
+            return error_response(503, "database_outdated", "The database is missing an update. See docs/PROGRESS.md.")
+        return error_response(503, "database_unavailable", "The service is temporarily unavailable. Please retry.")
 
     @app.exception_handler(Exception)
     async def unexpected_error(request, exc):

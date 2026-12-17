@@ -18,10 +18,6 @@ export interface UserProfile {
   onboarded_at: string | null;
   rest_seconds_default: number;
   plate_step_kg: number;
-  /** @deprecated Targets move to the active nutrition plan in Stage 3. */
-  calorie_target: number | null;
-  /** @deprecated Targets move to the active nutrition plan in Stage 3. */
-  protein_target_g: number | null;
 }
 
 const profileKey = (userId: string | undefined) => ['profile', userId] as const;

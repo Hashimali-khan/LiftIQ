@@ -5,14 +5,16 @@ import { Controller, FormProvider, useForm } from 'react-hook-form';
 import { Navigate } from 'react-router-dom';
 import { Choice, Field, inputClass, Notice, WeightInput, WithSuffix } from '../components/form';
 import { FullScreenMessage, primaryButton } from '../components/FullScreenMessage';
+import { GoalPicker } from '../components/nutrition/GoalPicker';
+import { PlanCard } from '../components/nutrition/PlanCard';
 import { ProfileFields, UNIT_OPTIONS } from '../components/ProfileFields';
 import { useAuth } from '../context/AuthContext';
+import { useGeneratePlan } from '../hooks/usePlan';
 import { useProfile, useUpdateProfile, type UserProfile } from '../hooks/useProfile';
 import { localDateISO } from '../lib/dates';
 import { errorMessage } from '../lib/errors';
-import { GOALS, onboardingSchema, PACE_LIMITS, type OnboardingForm } from '../lib/profileSchema';
+import { onboardingSchema, type OnboardingForm } from '../lib/profileSchema';
 import { supabase } from '../lib/supabase';
-import { fromKg } from '../lib/units';
 
 /** Loads what is already known, so accounts with older data only confirm it. */
 export const OnboardingPage: React.FC = () => {
@@ -55,8 +57,10 @@ const ABOUT_YOU = [
 const Wizard: React.FC<{ profile: UserProfile | null; latestWeightKg: number | null }> = ({ profile, latestWeightKg }) => {
   const { user, signOut } = useAuth();
   const updateProfile = useUpdateProfile();
+  const finishProfile = useUpdateProfile();
+  const generatePlan = useGeneratePlan();
   const [step, setStep] = useState<1 | 2>(1);
-  const [error, setError] = useState<string | null>(null);
+  const [saveError, setSaveError] = useState<string | null>(null);
 
   const form = useForm<OnboardingForm>({
     resolver: zodResolver(onboardingSchema),
@@ -74,25 +78,34 @@ const Wizard: React.FC<{ profile: UserProfile | null; latestWeightKg: number | n
     },
   });
   const { control, watch, setValue, trigger, handleSubmit, formState: { errors, isSubmitting } } = form;
-  const unit = watch('unit_pref');
-  const goal = watch('goal');
-  const paceLimits = goal && PACE_LIMITS[goal];
+  const [unit, goal, pace] = watch(['unit_pref', 'goal', 'pace_kg_per_week']);
+  const plan = generatePlan.data;
 
-  const finish = handleSubmit(async ({ current_weight_kg, ...answers }) => {
-    setError(null);
+  // The server calculates from saved data, so the answers are saved before the plan is made.
+  const createPlan = handleSubmit(async ({ current_weight_kg, ...answers }) => {
+    setSaveError(null);
+    generatePlan.reset();
     try {
-      // The weigh-in goes first. onboarded_at goes last, so a failure halfway can be retried.
-      const { error: weightError } = await supabase.from('weight_entries').upsert(
+      const { error } = await supabase.from('weight_entries').upsert(
         { user_id: user!.id, measured_on: localDateISO(), weight_kg: current_weight_kg },
         { onConflict: 'user_id,measured_on' }
       );
-      if (weightError) throw weightError;
-      await updateProfile.mutateAsync({ ...answers, onboarded_at: new Date().toISOString() });
-      // The page sees onboarded_at and moves on to Today.
+      if (error) throw error;
+      await updateProfile.mutateAsync(answers);
     } catch (failure) {
-      setError(errorMessage(failure));
+      setSaveError(errorMessage(failure));
+      return;
+    }
+    try {
+      await generatePlan.mutateAsync({ goal: answers.goal, pace_kg_per_week: answers.pace_kg_per_week });
+      window.scrollTo(0, 0);
+    } catch {
+      // Shown from generatePlan.error, with a way to continue without a plan.
     }
   });
+
+  // The page sees onboarded_at and moves on to Today.
+  const finish = () => finishProfile.mutate({ onboarded_at: new Date().toISOString() });
 
   const next = async () => {
     if (await trigger(ABOUT_YOU, { shouldFocus: true })) {
@@ -100,6 +113,14 @@ const Wizard: React.FC<{ profile: UserProfile | null; latestWeightKg: number | n
       window.scrollTo(0, 0);
     }
   };
+
+  const title = step === 1 ? 'About you' : plan ? 'Your plan' : 'Your goal';
+  const intro = step === 1
+    ? 'Your targets are calculated from these answers. You can change them later in Settings.'
+    : plan
+      ? 'These are your daily targets. You can change the goal at any time under Nutrition.'
+      : 'Choose what you are working towards and how fast.';
+  const busy = isSubmitting || finishProfile.isPending;
 
   return (
     <div className="min-h-screen bg-[#131315] text-[#e5e1e4] px-4 py-8">
@@ -117,108 +138,95 @@ const Wizard: React.FC<{ profile: UserProfile | null; latestWeightKg: number | n
             <span className="h-1 rounded-full bg-[#f97316]" />
             <span className={`h-1 rounded-full ${step === 2 ? 'bg-[#f97316]' : 'bg-[#353437]'}`} />
           </div>
-          <h1 className="font-['Space_Grotesk'] text-2xl font-bold">{step === 1 ? 'About you' : 'Your goal'}</h1>
-          <p className="text-sm text-[#a78b7d]">
-            {step === 1
-              ? 'Your targets are calculated from these answers. You can change them later in Settings.'
-              : 'Choose what you are working towards and how fast.'}
-          </p>
+          <h1 className="font-['Space_Grotesk'] text-2xl font-bold">{title}</h1>
+          <p className="text-sm text-[#a78b7d]">{intro}</p>
         </header>
 
-        <FormProvider {...form}>
-          <form
-            noValidate
-            onSubmit={(event) => {
-              if (step === 2) return void finish(event);
-              event.preventDefault();
-              void next();
-            }}
-            className="bg-[#1c1b1d] border border-[#2a2a2c] rounded-2xl p-5 space-y-5"
-          >
-            {step === 1 ? (
-              <>
-                <Controller
-                  control={control}
-                  name="unit_pref"
-                  render={({ field }) => (
-                    <Choice label="Weight unit" options={UNIT_OPTIONS} value={field.value} onChange={field.onChange} />
-                  )}
-                />
-                <ProfileFields unit={unit}>
-                  <Field label="Current weight" error={errors.current_weight_kg?.message} hint="Saved as today's weigh-in.">
-                    {(props) => (
-                      <Controller
-                        control={control}
-                        name="current_weight_kg"
-                        render={({ field }) => (
-                          <WithSuffix suffix={unit}>
-                            <WeightInput {...props} className={inputClass} unit={unit} valueKg={field.value}
-                              onChangeKg={(kg) => field.onChange(kg ?? undefined)} />
-                          </WithSuffix>
-                        )}
-                      />
+        {finishProfile.isError && <Notice kind="error">{`Not finished. ${errorMessage(finishProfile.error)}`}</Notice>}
+
+        {step === 2 && plan ? (
+          <>
+            <PlanCard plan={plan} unit={unit} />
+            <div className="flex gap-3">
+              <button type="button" disabled={busy} onClick={() => generatePlan.reset()} className={backButton}>Change goal</button>
+              <button type="button" disabled={busy} onClick={finish} className={`${primaryButton} flex-1 disabled:opacity-60`}>
+                {finishProfile.isPending ? 'Saving…' : 'Start using LiftIQ'}
+              </button>
+            </div>
+          </>
+        ) : (
+          <FormProvider {...form}>
+            <form
+              noValidate
+              onSubmit={(event) => {
+                if (step === 2) return void createPlan(event);
+                event.preventDefault();
+                void next();
+              }}
+              className="bg-[#1c1b1d] border border-[#2a2a2c] rounded-2xl p-5 space-y-5"
+            >
+              {step === 1 ? (
+                <>
+                  <Controller
+                    control={control}
+                    name="unit_pref"
+                    render={({ field }) => (
+                      <Choice label="Weight unit" options={UNIT_OPTIONS} value={field.value} onChange={field.onChange} />
                     )}
-                  </Field>
-                </ProfileFields>
-                <button type="submit" className={`${primaryButton} w-full`}>Next</button>
-              </>
-            ) : (
-              <>
-                <Controller
-                  control={control}
-                  name="goal"
-                  render={({ field }) => (
-                    <Choice
-                      label="Goal"
-                      options={GOALS}
-                      value={field.value}
-                      error={errors.goal?.message}
-                      onChange={(value) => {
-                        field.onChange(value);
-                        setValue('pace_kg_per_week', PACE_LIMITS[value]?.initial ?? 0, { shouldValidate: true });
-                      }}
-                    />
+                  />
+                  <ProfileFields unit={unit}>
+                    <Field label="Current weight" error={errors.current_weight_kg?.message} hint="Saved as today's weigh-in.">
+                      {(props) => (
+                        <Controller
+                          control={control}
+                          name="current_weight_kg"
+                          render={({ field }) => (
+                            <WithSuffix suffix={unit}>
+                              <WeightInput {...props} className={inputClass} unit={unit} valueKg={field.value}
+                                onChangeKg={(kg) => field.onChange(kg ?? undefined)} />
+                            </WithSuffix>
+                          )}
+                        />
+                      )}
+                    </Field>
+                  </ProfileFields>
+                  <button type="submit" className={`${primaryButton} w-full`}>Next</button>
+                </>
+              ) : (
+                <>
+                  <GoalPicker goal={goal} paceKg={pace} unit={unit} disabled={busy}
+                    goalError={errors.goal?.message} paceError={errors.pace_kg_per_week?.message}
+                    onChange={(nextGoal, nextPace) => {
+                      setValue('goal', nextGoal, { shouldValidate: true });
+                      setValue('pace_kg_per_week', nextPace, { shouldValidate: true });
+                    }} />
+                  {saveError && <Notice kind="error">{`Not saved. ${saveError}`}</Notice>}
+                  {generatePlan.isError && (
+                    <div className="space-y-2">
+                      <Notice kind="error">
+                        {`Your answers are saved, but the plan could not be created. ${errorMessage(generatePlan.error)}`}
+                      </Notice>
+                      <button type="button" disabled={busy} onClick={finish}
+                        className="text-xs font-bold text-[#ffb690] underline cursor-pointer disabled:opacity-50">
+                        Continue without a plan and create it later
+                      </button>
+                    </div>
                   )}
-                />
-                {paceLimits && (
-                  <Field label="Pace" error={errors.pace_kg_per_week?.message}>
-                    {(props) => (
-                      <Controller
-                        control={control}
-                        name="pace_kg_per_week"
-                        render={({ field }) => {
-                          const pace = `${fromKg(field.value, unit, 2)} ${unit} per week`;
-                          return (
-                            <div className="space-y-1">
-                              <input {...props} type="range" min={paceLimits.min} max={paceLimits.max} step={0.05}
-                                value={field.value} aria-valuetext={pace} className="w-full accent-[#f97316]"
-                                onChange={(event) => field.onChange(Number(event.target.value))} />
-                              <p className="font-['Space_Grotesk'] text-sm font-bold text-[#ffb690]">{pace}</p>
-                            </div>
-                          );
-                        }}
-                      />
-                    )}
-                  </Field>
-                )}
-                <p className="text-xs text-[#a78b7d]">
-                  Calorie and macro targets based on this goal are coming in a later update.
-                </p>
-                {error && <Notice kind="error">{error}</Notice>}
-                <div className="flex gap-3">
-                  <button type="button" disabled={isSubmitting} onClick={() => setStep(1)}
-                    className="px-6 py-3 rounded-full border border-[#353437] text-xs font-bold uppercase tracking-wider cursor-pointer disabled:opacity-50">
-                    Back
-                  </button>
-                  <button type="submit" disabled={isSubmitting} className={`${primaryButton} flex-1 disabled:opacity-60`}>
-                    {isSubmitting ? 'Saving…' : 'Finish'}
-                  </button>
-                </div>
-              </>
-            )}
-          </form>
-        </FormProvider>
+                  <div className="flex gap-3">
+                    <button type="button" disabled={busy} onClick={() => setStep(1)} className={backButton}>Back</button>
+                    <button type="submit" disabled={busy} className={`${primaryButton} flex-1 disabled:opacity-60`}>
+                      {isSubmitting ? 'Creating your plan…' : 'Create my plan'}
+                    </button>
+                  </div>
+                </>
+              )}
+            </form>
+          </FormProvider>
+        )}
       </div>
     </div>
   );
 };
+
+const backButton =
+  'px-6 py-3 rounded-full border border-[#353437] text-xs font-bold uppercase tracking-wider cursor-pointer disabled:opacity-50';

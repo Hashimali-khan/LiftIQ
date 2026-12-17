@@ -1,1 +1,2 @@
-Estimate the nutrition of the meal described in `text`, in kcal and grams. List each food as its own item with a realistic weight. The totals must equal the sum of the items. These are advisory estimates.
+Estimate the nutrition of the meal described in `text`, in kcal and grams. List each food as its own item, for the whole amount eaten, with a realistic cooked weight. Put the amount in the name, for example "2 rotis". Include cooking oil or ghee in the dish it belongs to. `fiber_g` is part of `carbs_g`.
+Leave out plain water. If `text` names no food or drink, return an empty list. These are advisory estimates.

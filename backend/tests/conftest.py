@@ -8,6 +8,7 @@ from fastapi.testclient import TestClient
 
 from app.core.auth import CurrentUser, get_current_user
 from app.core.config import Settings
+from app.core.db import get_database
 from app.main import create_app
 
 SUPABASE_URL = 'https://project.test'
@@ -26,6 +27,14 @@ def make_client(signed_in=True, **overrides):
     if signed_in:
         app.dependency_overrides[get_current_user] = lambda: USER
     return TestClient(app)
+
+
+def for_user(database, user, **overrides):
+    """A client that is signed in as `user` and uses `database`."""
+    client = make_client(**overrides)
+    client.app.dependency_overrides[get_current_user] = lambda: user
+    client.app.dependency_overrides[get_database] = lambda: database
+    return client
 
 
 def make_token(key=SECRET, algorithm='HS256', headers=None, **claims):

@@ -4,22 +4,14 @@ from unittest.mock import MagicMock, patch
 
 import httpx
 import pytest
-from conftest import SUPABASE_URL, USER, make_client, make_token
+from conftest import SUPABASE_URL, USER, for_user, make_client, make_token
 from sqlalchemy import text
 from sqlalchemy.exc import OperationalError
 
-from app.core.auth import get_current_user
 from app.core.db import get_database
 
 ADMIN_CALL = 'app.services.supabase_admin.httpx.delete'
 KEY = 'test-service-role-key'
-
-
-def for_user(test_database, user):
-    client = make_client()
-    client.app.dependency_overrides[get_current_user] = lambda: user
-    client.app.dependency_overrides[get_database] = lambda: test_database
-    return client
 
 
 @pytest.mark.parametrize('method', ['GET', 'DELETE'])

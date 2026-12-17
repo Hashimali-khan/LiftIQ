@@ -2,9 +2,14 @@ from types import SimpleNamespace
 from unittest.mock import patch
 import pytest
 from conftest import make_client as client
+from pydantic import BaseModel, ValidationError
 
-MEAL = dict(title='Rice', calories=0, protein_g=0, carbs_g=0, fat_g=0, fiber_g=0,
-            items=[dict(name='Rice', weight_g=0, calories=0, protein_g=0, carbs_g=0, fat_g=0)])
+from app.schemas.coach import CoachResponse
+from app.schemas.food import MealEstimate
+from app.schemas.plans import PlanAnswer
+from app.services.ai_service import provider_schema
+
+MEAL = dict(items=[dict(name='Rice', weight_g=180, calories=234, protein_g=4.3, carbs_g=51, fat_g=0.4, fiber_g=0.7)])
 
 
 def test_health():
@@ -68,16 +73,50 @@ def test_sdk_failures(result, status, code):
     assert 'secret-provider-detail' not in response.text
 
 
-def test_provider_schema_omits_unsupported_fields():
-    from app.services.ai_service import provider_schema
-    from app.schemas.coach import CoachResponse
-    import json
-    schema = provider_schema(CoachResponse)
-    assert 'additionalProperties' not in json.dumps(schema)
-    assert schema['properties']['reply']['maxLength'] == 4000
-    from pydantic import ValidationError
+AI_SCHEMAS = [CoachResponse, MealEstimate, PlanAnswer]
+
+
+def schema_nodes(node):
+    """Every sub-schema. Property names are not keywords, so they are skipped."""
+    yield node
+    children = [*node.get('properties', {}).values(), *node.get('$defs', {}).values(), *node.get('anyOf', [])]
+    for child in children + ([node['items']] if 'items' in node else []):
+        yield from schema_nodes(child)
+
+
+@pytest.mark.parametrize('schema', AI_SCHEMAS)
+def test_gemini_schema_has_no_rejected_keywords(schema):
+    """Real Gemini answered 400 'too many states' to the bounds in MealEstimate."""
+    allowed = {'type', 'properties', 'required', 'items', 'enum', 'anyOf', '$ref', '$defs', 'description'}
+    for node in schema_nodes(provider_schema(schema)):
+        assert set(node) <= allowed
+
+
+@pytest.mark.parametrize('schema', AI_SCHEMAS)
+def test_gemini_sdk_accepts_every_schema(schema):
+    """The SDK also rejects keywords it does not know, which would look like an AI outage."""
+    from google.genai import Client, _transformers
+    assert _transformers.t_schema(Client(api_key='x')._api_client, provider_schema(schema)).properties
+
+
+def test_limits_are_described_to_gemini_and_still_enforced_here():
+    schema = provider_schema(MealEstimate)
+    assert schema['properties']['items']['description'] == 'Limits: maxItems 30.'
+    item = schema['$defs']['MealItem']
+    assert '3000' in item['properties']['calories']['description']
+    assert set(item['required']) == set(MEAL['items'][0])
+    for bad in ({'calories': 3001}, {'fat_g': -1}, {'name': ''}, {'extra': 1}):
+        with pytest.raises(ValidationError):
+            MealEstimate.model_validate({'items': [{**MEAL['items'][0], **bad}]})
     with pytest.raises(ValidationError):
-        CoachResponse.model_validate({'reply': 'Hi', 'recommendations': [], 'extra': True})
+        MealEstimate.model_validate({'items': MEAL['items'] * 31})
+
+
+def test_schema_fields_named_like_keywords_survive():
+    class Odd(BaseModel):
+        title: str
+        maximum: int
+    assert set(provider_schema(Odd)['properties']) == {'title', 'maximum'}
 
 
 @pytest.mark.parametrize('provider_status,expected_status,code', [

@@ -7,7 +7,7 @@ Source of truth for scope: [LIFTIQ_COMPLETION_SPEC.md](./LIFTIQ_COMPLETION_SPEC.
 - [x] **Stage 0**: Foundations (verified against the live project on 18 December 2026)
 - [x] **Stage 1**: Auth, onboarding, profile, settings (tested against a stand-in Supabase; live checks below still open)
 - [x] **Stage 2**: Exercise library and workout tracking (tested against a stand-in Supabase; **migration 07 is not applied to the live project yet**)
-- [ ] **Stage 3**: Nutrition planner and food logging
+- [x] **Stage 3**: Nutrition planner and food logging (tested with mocked AI and a throwaway database; **migration 08 is not applied to the live project yet**)
 - [ ] **Stage 4**: Weight, Today, analytics, reports and PDF
 - [ ] **Stage 5**: AI coach and insights
 - [ ] **Stage 6**: Hardening, deployment, docs
@@ -61,13 +61,29 @@ No migration is needed.
 6. Start the template: the rows are filled with last time's sets and "Last time: ..." is shown.
 7. Open the first workout in History, correct a set and check that its volume changes.
 
+## Manual steps after Stage 3
+
+- [ ] **Apply migration 08** (`supabase/migrations/20261218000800_plan_activations.sql`), after 07: paste it into the Supabase SQL editor and run it once. Until then plans and food logging work, but the weekly strip says "The database is missing an update". It deletes nothing and is safe to run again.
+- [ ] Restart the backend.
+
+### Test by hand
+
+1. Onboarding step 2 with a new account: pick a goal and a pace, then **Create my plan**. A plan appears in at most about half a minute.
+2. Look at the badge on the plan. "AI" means the model's answer passed the guard rails. If it always says "Baseline", check the `nutrition_plan` rows in `ai_logs`.
+3. Empty `GEMINI_API_KEY` in `backend/.env`, restart, regenerate: a "Baseline" plan is saved. Put the key back.
+4. Nutrition: log 3 meals with Quick log and 1 with the AI estimator. Compare the header with your own sum and with the plan.
+5. Edit one row and delete one: only that row changes. Open a past day with the date field and log something there.
+6. Analytics: save a weigh-in 2 kg away from the plan's weight, then open the plan page: the banner asks to regenerate.
+7. Activate an older plan in the history. The targets and the goal in Settings follow it.
+8. Try the microphone in Chrome. In a browser without speech recognition the button is hidden.
+
 ## Broken (spec A2)
 
 - [x] Default template sets fail to save while the UI says "Session Recorded!"; errors swallowed in `workoutService.ts` (Stage 2; needs migration 07)
 - [x] Every routine starts the same hard-coded Push workout with two sets ticked (Stage 2)
 - [x] Unticking a set does not delete it (Stage 2)
 - [x] "Arms" filter empty; muscle groups did not match the vocabulary (Stage 0; needs migration 02)
-- [ ] Quick Log saves nothing; hard-coded day ribbon; AI meals always "snack"; deleting an item deletes the meal; hard-coded fat/fiber (Stage 3)
+- [x] Quick Log saves nothing; hard-coded day ribbon; AI meals always "snack"; deleting an item deletes the meal; hard-coded fat/fiber (Stage 3)
 - [x] First working set was never a PR (Stage 0; needs migration 05)
 - [x] Rest timer drifts when the tab sleeps (Stage 2)
 - [x] AI routes unauthenticated and unlimited (Stage 0)
@@ -84,7 +100,7 @@ No migration is needed.
 
 - [x] Onboarding, profile editing, password reset, account deletion (Stage 1)
 - [x] Custom exercises, favourites, templates, workout and exercise history (Stage 2)
-- [ ] Nutrition planner, manual food entry/editing, past days (Stage 3)
+- [x] Nutrition planner, manual food entry/editing, past days (Stage 3)
 - [ ] Real analytics, reports and PDF (Stage 4)
 - [ ] Data-grounded coach, overload/plateau rules, weekly AI plan (Stage 5)
 - [x] Rate limits, `ai_logs`, root `.env.example`, CI (Stage 0)
@@ -103,7 +119,6 @@ No migration is needed.
 - **Password recovery**: `lib/recovery.ts` must load before the Supabase client, which clears the URL.
 - **Account deletion** cascades through a custom exercise used in a workout, although that foreign key is `on delete restrict`. `test_me.py` covers it.
 - **TypeScript** now runs in `strict` mode.
-- **Stage 3, onboarding step 2**: goal and pace are saved to the profile. `GOALS` and `PACE_LIMITS` are in `lib/profileSchema.ts`. Generate the plan there and replace the "coming in a later update" line.
 - **Stage 4, Analytics and Today**: the demo numbers now follow the chosen unit but are still invented.
 - **Existing sessions**: the live project has 6 workout sessions without exercises or sets, left by the old save bug. One is still open, so its owner sees "Resume workout" and can delete it there. The others appear in History with 0 exercises.
 - **Saving workouts**: a tick, a total or a PR is only ever drawn from rows the database has confirmed. Rows that are not ticked yet, unsaved notes and the rest timer live in `localStorage` (`liftiq:workout:<id>`, `liftiq:rest:<id>`) on that device only.
@@ -114,10 +129,27 @@ No migration is needed.
 - **RIR** is required for working sets (the Stage 5 coach rules need it) and optional for warm-ups.
 - **Offline**: queries and mutations now fail at once with a message instead of waiting silently (`networkMode: 'always'`).
 - **Stage 4, Today**: "Start Workout" opens the Workouts tab until the carousel shows real templates. Use `useTemplates`, `useStartWorkout` and `useActiveWorkout`. `services/workout_stats.py` is ready for the analytics routes.
-- **Stage 3**: the estimate route is already `POST /api/v1/food/estimate {text}`. Add the 3000 kcal per-item check through `ask_json(check=...)`. The plan baseline goes through `ask_json(fallback=...)`.
+- **Plan guard rails** are in `services/nutrition_calc.py` (`plan_problem`). Besides the spec's three rules they check protein, fat and fiber. BMR and TDEE are never taken from the AI.
+- **Very heavy users**: grams per kg can add up to more than the calories, so protein and fat are each capped at 35% of calories.
+- **Plans and the AI limit**: a user who has used up the AI limit still gets a baseline plan instead of a 429. The AI gets 25 seconds in total; every other AI call gets 90.
+- **Cautions** for users under 18, and for a fat-loss goal at a BMI below 18.5, are added in code as the first tips.
+- **Goal**: generating or activating a plan also updates `goal` and `pace_kg_per_week` on the profile.
+- **Target of a past day** comes from `nutrition_plan_activations`, which a trigger fills. The client sends its time zone to `/food/summary`. Days before the first plan have no target and, like unlogged days, do not count towards adherence. Today counts as soon as something is logged.
+- **Deficit/surplus label**: within 10% of the target is "On target"; otherwise intake is compared with TDEE, not with the target.
+- **Meal estimate** returns items only, each with fiber. The app adds them up, because the user can edit them.
+- **AI schemas**: Gemini answers 400 to complex schemas (number bounds inside a long list: "too many states"), which looks like an outage. `provider_schema` therefore sends only the structure, with the limits as text, and Pydantic enforces them. Add new schemas to `AI_SCHEMAS` in `test_api.py`.
+- **Database errors** now become a clean 503 in one place (`core/errors.py`), so routes need no `try`.
+- **Stage 4, Today and reports**: use `useFoodDay`, `useFoodWeek`, `useActivePlan`, `sumNutrients` and `services/food_summary.py`. Saving a weigh-in should invalidate `['me', userId]`.
+- `common-foods.json` holds typical values written from general knowledge, not from a food database.
 - **Stage 4**: add `reportlab` and `matplotlib` to `requirements.txt`.
 - **Stage 6, security**: rotate the service-role key, the Gemini key and the database password, and move the project from the legacy `anon`/`service_role` keys to the new publishable/secret API keys. Update every environment afterwards.
 - **Pending AI logs**: a row left as `pending` means the server stopped mid-call. It still counts towards the limit.
+
+## How Stage 3 was checked
+
+- Migration 08 twice, with older plans already in the table, on a throwaway Postgres (PGlite), then all backend tests including the database ones. The AI was always mocked.
+- Chrome with in-memory stand-ins for Supabase and the API: onboarding, failed saves, logging, editing, deleting, past days, the AI estimate and the plan page, at 340, 400 and 1280 px.
+- **Not checked**: a real Gemini answer, the live Supabase project, and the microphone.
 
 ## How Stage 2 was checked
 

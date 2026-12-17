@@ -58,7 +58,11 @@ From the repository root: `npm run lint`, `npm test` and `npm run build`.
 - `GET /api/v1/me`: profile, latest weight and active nutrition plan (`null` until one exists).
 - `DELETE /api/v1/me`: permanently deletes the caller's account. Needs `SUPABASE_SERVICE_ROLE_KEY` in `backend/.env`.
 - `POST /api/v1/coach/chat` `{message, history}`: general coaching, not personalised yet.
-- `POST /api/v1/food/estimate` `{text}`: AI meal estimate. Saves nothing.
+- `POST /api/v1/plans/generate` `{goal, pace_kg_per_week}`: saves and activates a nutrition plan. Without a usable AI answer it saves the calculated baseline.
+- `GET /api/v1/plans/preview?goal=&pace_kg_per_week=`: the calculated baseline only. Saves nothing.
+- `GET /api/v1/plans`, `GET /api/v1/plans/active`, `POST /api/v1/plans/{id}/activate`: plan history.
+- `POST /api/v1/food/estimate` `{text}`: AI meal estimate, one item per food. Saves nothing.
+- `GET /api/v1/food/summary?from=&to=&tz=`: totals per day, the target that was active that day, and adherence.
 
 Every `/api/v1` route requires a verified Supabase access token and AI calls are limited per user (default 10 an hour, 50 a day). Errors use `{"error":{"code":"...","message":"..."}}`: 401 not signed in, 413 oversized body, 422 invalid input, 429 limit reached, 502 invalid AI output, 503 not configured or unavailable, 504 timeout. Provider details are never returned.
 

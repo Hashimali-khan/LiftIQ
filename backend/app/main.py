@@ -8,7 +8,7 @@ from app.core.config import Settings
 from app.core.db import Database
 from app.core.errors import error_response, register_error_handlers
 from app.core.rate_limit import DatabaseUsageLog, MemoryUsageLog
-from app.routers import coach, food, health, me
+from app.routers import coach, food, health, me, plans
 from app.services.ai_service import AIService, create_provider
 from app.services.supabase_admin import SupabaseAdmin
 
@@ -53,6 +53,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     v1.include_router(coach.router)
     v1.include_router(food.router)
     v1.include_router(me.router)
+    v1.include_router(plans.router)
     app.include_router(v1)
     return app
 

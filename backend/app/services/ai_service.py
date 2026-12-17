@@ -28,6 +28,8 @@ logger = logging.getLogger(__name__)
 T = TypeVar("T", bound=BaseModel)
 MAX_OUTPUT_TOKENS = 4096
 TEMPERATURE = 0.2
+# Covers all retries of one request. Stays below AI_TIMEOUT_MS in src/lib/api.ts.
+DEADLINE_SECONDS = 90
 
 
 def not_configured(names: str) -> ProviderError:
@@ -46,15 +48,28 @@ def unavailable(retryable: bool = False) -> ProviderError:
     return ProviderError("provider_unavailable", "AI is temporarily unavailable. Please retry.", 503, retryable)
 
 
-def provider_schema(schema):
-    # Gemini's response_schema dialect does not support Pydantic's
-    # additionalProperties field. Keep strict validation locally.
-    def clean(value):
-        if isinstance(value, dict):
-            return {key: clean(item) for key, item in value.items() if key != "additionalProperties"}
-        if isinstance(value, list):
-            return [clean(item) for item in value]
-        return value
+# Gemini compiles the schema into a decoding constraint. It answers 400 to keywords it does not
+# know, and also to ones it knows when they add up to "too many states", as number bounds inside
+# a long list do. So it gets the structure only.
+STRUCTURE = {"type", "properties", "required", "items", "enum", "anyOf", "$ref", "$defs", "description"}
+LIMITS = ("minimum", "maximum", "exclusiveMinimum", "exclusiveMaximum", "minLength", "maxLength", "minItems", "maxItems")
+
+
+def provider_schema(schema: type[BaseModel]) -> dict:
+    """The schema for Gemini. Limits become text for the model; Pydantic still enforces them on the answer."""
+    def clean(node: dict) -> dict:
+        result = {key: value for key, value in node.items() if key in STRUCTURE}
+        limits = ", ".join(f"{key} {node[key]}" for key in LIMITS if key in node)
+        if limits:
+            result["description"] = " ".join(filter(None, (node.get("description"), f"Limits: {limits}.")))
+        for key in ("properties", "$defs"):  # keys here are names, not keywords
+            if key in node:
+                result[key] = {name: clean(value) for name, value in node[key].items()}
+        if "items" in node:
+            result["items"] = clean(node["items"])
+        if "anyOf" in node:
+            result["anyOf"] = [clean(option) for option in node["anyOf"]]
+        return result
     return clean(schema.model_json_schema())
 
 
@@ -175,6 +190,7 @@ class AIService:
     async def ask_json(
         self, *, user: CurrentUser, feature: str, schema: type[T], system: str, payload: dict,
         check: Callable[[T], str | None] | None = None, fallback: Callable[[], T] | None = None,
+        deadline_seconds: float = DEADLINE_SECONDS,
     ) -> T:
         """`check` returns a problem description, or None when the values are acceptable.
         `fallback` supplies a computed result when the AI fails. Without it, the error is raised."""
@@ -189,7 +205,11 @@ class AIService:
             self.usage_log.reserve, user.id, feature, self.provider.name, self.provider.model)
         started, status, used = time.monotonic(), "error", []
         try:
-            result = await self._ask(schema, system, payload, check, used)
+            try:
+                async with asyncio.timeout(deadline_seconds):
+                    result = await self._ask(schema, system, payload, check, used)
+            except TimeoutError:
+                raise timed_out() from None
             status = "ok"
             return result
         except ProviderError as exc:

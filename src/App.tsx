@@ -9,6 +9,7 @@ import { TodayScreen } from './components/TodayScreen';
 import { WorkoutsScreen } from './components/WorkoutsScreen';
 import { AuthProvider } from './context/AuthContext';
 import { ExercisesPage } from './pages/ExercisesPage';
+import { NutritionPlanPage } from './pages/NutritionPlanPage';
 import { OnboardingPage } from './pages/OnboardingPage';
 import { PlaceholderPage } from './pages/PlaceholderPage';
 import { ResetPasswordPage } from './pages/ResetPasswordPage';
@@ -41,7 +42,7 @@ export default function App() {
               <Route path="/workouts/history" element={<WorkoutHistoryPage />} />
               <Route path="/exercises" element={<ExercisesPage />} />
               <Route path="/nutrition" element={<NutritionScreen />} />
-              <Route path="/nutrition/plan" element={<PlaceholderPage title="Nutrition plan" />} />
+              <Route path="/nutrition/plan" element={<NutritionPlanPage />} />
               <Route path="/analytics" element={<AnalyticsScreen />} />
               <Route path="/reports" element={<PlaceholderPage title="Reports" />} />
               <Route path="/coach" element={<CoachScreen />} />

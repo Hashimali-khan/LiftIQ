@@ -8,18 +8,16 @@ import { GuestOnly, RequireOnboarded, RequireUser } from './components/RouteGuar
 import { TodayScreen } from './components/TodayScreen';
 import { WorkoutsScreen } from './components/WorkoutsScreen';
 import { AuthProvider } from './context/AuthContext';
-import { LiveWorkoutPage } from './pages/LiveWorkoutPage';
+import { ExercisesPage } from './pages/ExercisesPage';
 import { OnboardingPage } from './pages/OnboardingPage';
 import { PlaceholderPage } from './pages/PlaceholderPage';
 import { ResetPasswordPage } from './pages/ResetPasswordPage';
 import { SettingsPage } from './pages/SettingsPage';
-
-// Stage 2 creates a real session row and navigates to its id instead.
-const LIVE_WORKOUT = '/workouts/active';
+import { WorkoutHistoryPage } from './pages/WorkoutHistoryPage';
+import { WorkoutPage } from './pages/WorkoutPage';
 
 export default function App() {
   const navigate = useNavigate();
-  const startWorkout = () => navigate(LIVE_WORKOUT);
 
   return (
     <AuthProvider>
@@ -33,15 +31,15 @@ export default function App() {
         <Route element={<RequireUser />}>
           <Route path="/onboarding" element={<OnboardingPage />} />
           <Route element={<RequireOnboarded />}>
-            <Route path="/workouts/:id" element={<LiveWorkoutPage />} />
+            <Route path="/workouts/:id" element={<WorkoutPage />} />
             <Route element={<AppLayout />}>
               <Route
                 path="/today"
-                element={<TodayScreen onStartWorkout={startWorkout} onNavigateTab={(tab) => navigate(`/${tab}`)} />}
+                element={<TodayScreen onStartWorkout={() => navigate('/workouts')} onNavigateTab={(tab) => navigate(`/${tab}`)} />}
               />
-              <Route path="/workouts" element={<WorkoutsScreen onStartWorkout={startWorkout} />} />
-              <Route path="/workouts/history" element={<PlaceholderPage title="Workout history" />} />
-              <Route path="/exercises" element={<PlaceholderPage title="Exercise library" />} />
+              <Route path="/workouts" element={<WorkoutsScreen />} />
+              <Route path="/workouts/history" element={<WorkoutHistoryPage />} />
+              <Route path="/exercises" element={<ExercisesPage />} />
               <Route path="/nutrition" element={<NutritionScreen />} />
               <Route path="/nutrition/plan" element={<PlaceholderPage title="Nutrition plan" />} />
               <Route path="/analytics" element={<AnalyticsScreen />} />

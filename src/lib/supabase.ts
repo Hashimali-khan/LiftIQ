@@ -27,6 +27,10 @@ export const supabase = createClient(
       autoRefreshToken: true,
       detectSessionInUrl: true,
     },
+    global: {
+      // Without a limit, a dead connection would leave "Saving…" on screen forever.
+      fetch: (input, init) => fetch(input, { ...init, signal: init?.signal ?? AbortSignal.timeout(20_000) }),
+    },
   }
 );
 

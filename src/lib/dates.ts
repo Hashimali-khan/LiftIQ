@@ -13,3 +13,28 @@ export function localDateISO(d: Date = new Date()): string {
 export function yearsAgoISO(years: number, from: Date = new Date()): string {
   return localDateISO(new Date(from.getFullYear() - years, from.getMonth(), from.getDate()));
 }
+
+/** '2026-12-18T…' -> 'Fri, 18 Dec' in the user's language. The year is added when it is not this year. */
+export function formatDay(iso: string): string {
+  const date = new Date(iso);
+  return date.toLocaleDateString(undefined, {
+    weekday: 'short',
+    day: 'numeric',
+    month: 'short',
+    year: date.getFullYear() === new Date().getFullYear() ? undefined : 'numeric',
+  });
+}
+
+/** 65 -> '1 h 5 min' */
+export function formatMinutes(minutes: number): string {
+  const hours = Math.floor(minutes / 60);
+  return hours ? `${hours} h ${minutes % 60} min` : `${minutes} min`;
+}
+
+/** Seconds -> '04:05' or '01:04:05' */
+export function formatClock(totalSeconds: number): string {
+  const pad = (value: number) => String(value).padStart(2, '0');
+  const hours = Math.floor(totalSeconds / 3600);
+  const rest = `${pad(Math.floor((totalSeconds % 3600) / 60))}:${pad(totalSeconds % 60)}`;
+  return hours ? `${pad(hours)}:${rest}` : rest;
+}

@@ -80,11 +80,11 @@ interface WeightInputProps extends Omit<React.InputHTMLAttributes<HTMLInputEleme
  */
 export const WeightInput: React.FC<WeightInputProps> = ({ valueKg, unit, onChangeKg, ...input }) => {
   const toText = (kg: number | null | undefined) => (kg == null ? '' : String(fromKg(kg, unit, inputDecimals(unit))));
-  const [shown, setShown] = useState({ kg: valueKg ?? 0, unit, text: toText(valueKg) });
+  const [shown, setShown] = useState({ kg: valueKg ?? null, unit, text: toText(valueKg) });
   let text = shown.text;
-  if (shown.unit !== unit || shown.kg !== (valueKg ?? 0)) {
+  if (shown.unit !== unit || shown.kg !== (valueKg ?? null)) {
     text = toText(valueKg);
-    setShown({ kg: valueKg ?? 0, unit, text });
+    setShown({ kg: valueKg ?? null, unit, text });
   }
   return (
     <input
@@ -98,7 +98,7 @@ export const WeightInput: React.FC<WeightInputProps> = ({ valueKg, unit, onChang
         if (!/^\d*[.,]?\d*$/.test(next)) return;
         const typed = parseDecimal(next);
         const kg = typed === null ? null : toKg(typed, unit);
-        setShown({ kg: kg ?? 0, unit, text: next });
+        setShown({ kg, unit, text: next });
         onChangeKg(kg);
       }}
     />

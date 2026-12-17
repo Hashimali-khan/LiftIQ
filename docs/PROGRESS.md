@@ -6,7 +6,7 @@ Source of truth for scope: [LIFTIQ_COMPLETION_SPEC.md](./LIFTIQ_COMPLETION_SPEC.
 
 - [x] **Stage 0**: Foundations (verified against the live project on 18 December 2026)
 - [x] **Stage 1**: Auth, onboarding, profile, settings (tested against a stand-in Supabase; live checks below still open)
-- [ ] **Stage 2**: Exercise library and workout tracking
+- [x] **Stage 2**: Exercise library and workout tracking (tested against a stand-in Supabase; **migration 07 is not applied to the live project yet**)
 - [ ] **Stage 3**: Nutrition planner and food logging
 - [ ] **Stage 4**: Weight, Today, analytics, reports and PDF
 - [ ] **Stage 5**: AI coach and insights
@@ -47,15 +47,29 @@ No migration is needed.
 5. Settings: switch kg/lb and check Analytics and the live logger; change the rest timer and the password.
 6. Log out, then open `/today`: it redirects to `/login`.
 
+## Manual steps after Stage 2
+
+- [ ] **Apply migration 07** (`supabase/migrations/20261218000700_workout_tracking.sql`): paste it into the Supabase SQL editor and run it once. Until then, starting a workout says "The database is missing an update (migration 07)". It deletes nothing and is safe to run again.
+
+### Test by hand
+
+1. Exercises: filter by Biceps and by Dumbbell, mark a favourite, create "flat barbell bench press" (it must say it already exists), create one of your own.
+2. Workouts -> **Start empty workout**. Add 3 exercises and log several sets, one of them as a warm-up (tap the set number).
+3. Refresh in the middle: ticked sets, typed values, notes and the rest countdown are still there.
+4. Switch the network off in the browser's dev tools and tick a set: it must show an error and stay unticked.
+5. Finish. Compare the volume with your own sum of weight x reps without warm-ups. Save as template.
+6. Start the template: the rows are filled with last time's sets and "Last time: ..." is shown.
+7. Open the first workout in History, correct a set and check that its volume changes.
+
 ## Broken (spec A2)
 
-- [ ] Default template sets fail to save while the UI says "Session Recorded!"; errors swallowed in `workoutService.ts` (Stage 2)
-- [ ] Every routine starts the same hard-coded Push workout with two sets ticked (Stage 2)
-- [ ] Unticking a set does not delete it (Stage 2)
+- [x] Default template sets fail to save while the UI says "Session Recorded!"; errors swallowed in `workoutService.ts` (Stage 2; needs migration 07)
+- [x] Every routine starts the same hard-coded Push workout with two sets ticked (Stage 2)
+- [x] Unticking a set does not delete it (Stage 2)
 - [x] "Arms" filter empty; muscle groups did not match the vocabulary (Stage 0; needs migration 02)
 - [ ] Quick Log saves nothing; hard-coded day ribbon; AI meals always "snack"; deleting an item deletes the meal; hard-coded fat/fiber (Stage 3)
 - [x] First working set was never a PR (Stage 0; needs migration 05)
-- [ ] Rest timer drifts when the tab sleeps (Stage 2)
+- [x] Rest timer drifts when the tab sleeps (Stage 2)
 - [x] AI routes unauthenticated and unlimited (Stage 0)
 
 ## Demo-only or fake
@@ -69,7 +83,7 @@ No migration is needed.
 ## Missing
 
 - [x] Onboarding, profile editing, password reset, account deletion (Stage 1)
-- [ ] Custom exercises, favourites, templates, workout and exercise history (Stage 2)
+- [x] Custom exercises, favourites, templates, workout and exercise history (Stage 2)
 - [ ] Nutrition planner, manual food entry/editing, past days (Stage 3)
 - [ ] Real analytics, reports and PDF (Stage 4)
 - [ ] Data-grounded coach, overload/plateau rules, weekly AI plan (Stage 5)
@@ -91,12 +105,24 @@ No migration is needed.
 - **TypeScript** now runs in `strict` mode.
 - **Stage 3, onboarding step 2**: goal and pace are saved to the profile. `GOALS` and `PACE_LIMITS` are in `lib/profileSchema.ts`. Generate the plan there and replace the "coming in a later update" line.
 - **Stage 4, Analytics and Today**: the demo numbers now follow the chosen unit but are still invented.
-- **Stage 2, existing data**: the live project has 6 workout sessions with no exercises or sets, left by the save bug. One is still open, so its owner will be offered it as a session to resume. Let the user delete sessions from the UI; do not clean them up silently.
-- **Stage 2**: `startDbWorkoutSession` continues an already-open session (the new unique index allows only one). `/workouts/active` is temporary until real ids exist. The finish dialog still shows an invented "burnt" value. e1RM should only be shown for 1-12 reps; the RPC returns it for any rep count.
+- **Existing sessions**: the live project has 6 workout sessions without exercises or sets, left by the old save bug. One is still open, so its owner sees "Resume workout" and can delete it there. The others appear in History with 0 exercises.
+- **Saving workouts**: a tick, a total or a PR is only ever drawn from rows the database has confirmed. Rows that are not ticked yet, unsaved notes and the rest timer live in `localStorage` (`liftiq:workout:<id>`, `liftiq:rest:<id>`) on that device only.
+- **Multi-row writes** are SQL functions in migration 07 (`start_workout`, `save_template`, `reorder_workout_exercises`), so they are saved completely or not at all. Set and template ids are made in the browser, so a retry cannot create a copy.
+- **PR flags** are stored when a set is saved. Correcting a past set compares it only with earlier sets and keeps its date. Flags on later sets are never recalculated, after a correction or a deletion.
+- **Not used any more**: `workout_sessions.tonnage_kg` and `duration_minutes`. Compute volume from `workout_sets` and duration from `ended_at - started_at`.
+- **Forgotten workouts**: finishing more than 3 hours after the last set ends the workout at that last set.
+- **RIR** is required for working sets (the Stage 5 coach rules need it) and optional for warm-ups.
+- **Offline**: queries and mutations now fail at once with a message instead of waiting silently (`networkMode: 'always'`).
+- **Stage 4, Today**: "Start Workout" opens the Workouts tab until the carousel shows real templates. Use `useTemplates`, `useStartWorkout` and `useActiveWorkout`. `services/workout_stats.py` is ready for the analytics routes.
 - **Stage 3**: the estimate route is already `POST /api/v1/food/estimate {text}`. Add the 3000 kcal per-item check through `ask_json(check=...)`. The plan baseline goes through `ask_json(fallback=...)`.
 - **Stage 4**: add `reportlab` and `matplotlib` to `requirements.txt`.
 - **Stage 6, security**: rotate the service-role key, the Gemini key and the database password, and move the project from the legacy `anon`/`service_role` keys to the new publishable/secret API keys. Update every environment afterwards.
 - **Pending AI logs**: a row left as `pending` means the server stopped mid-call. It still counts towards the limit.
+
+## How Stage 2 was checked
+
+- All migrations, 07 twice, on a throwaway Postgres (PGlite), then the backend tests including `test_workouts_db.py`: PR rules, one active session, templates, pre-fill, duplicate names, and another user's data.
+- Chrome, with a stand-in for the Supabase API on that same Postgres: the whole flow above, plus server errors, a lost answer and no network at each kind of save. The stand-in is not the real PostgREST, so repeat the steps above on the live project.
 
 ## How Stage 1 was checked
 

@@ -19,7 +19,7 @@ export const INITIAL_WORKOUT_SESSION: WorkoutSession = {
         {
           id: 'set-1',
           setNumber: 1,
-          prev: '80×10',
+          prev: { weightKg: 80, reps: 10 },
           weightKg: 82.5,
           reps: 10,
           rir: 2,
@@ -29,7 +29,7 @@ export const INITIAL_WORKOUT_SESSION: WorkoutSession = {
         {
           id: 'set-2',
           setNumber: 2,
-          prev: '82.5×8',
+          prev: { weightKg: 82.5, reps: 8 },
           weightKg: 85.0,
           reps: 8,
           rir: 1,
@@ -39,7 +39,7 @@ export const INITIAL_WORKOUT_SESSION: WorkoutSession = {
         {
           id: 'set-3',
           setNumber: 3,
-          prev: '85×6',
+          prev: { weightKg: 85, reps: 6 },
           weightKg: 87.5,
           reps: 6,
           rir: 1,
@@ -50,7 +50,7 @@ export const INITIAL_WORKOUT_SESSION: WorkoutSession = {
         {
           id: 'set-4',
           setNumber: 4,
-          prev: '85×6',
+          prev: { weightKg: 85, reps: 6 },
           weightKg: 87.5,
           reps: 6,
           rir: 1,
@@ -69,7 +69,7 @@ export const INITIAL_WORKOUT_SESSION: WorkoutSession = {
         {
           id: 'fly-1',
           setNumber: 1,
-          prev: '18×12',
+          prev: { weightKg: 18, reps: 12 },
           weightKg: 20.0,
           reps: 12,
           rir: 2,
@@ -79,7 +79,7 @@ export const INITIAL_WORKOUT_SESSION: WorkoutSession = {
         {
           id: 'fly-2',
           setNumber: 2,
-          prev: '20×10',
+          prev: { weightKg: 20, reps: 10 },
           weightKg: 22.0,
           reps: 10,
           rir: 1,
@@ -89,7 +89,7 @@ export const INITIAL_WORKOUT_SESSION: WorkoutSession = {
         {
           id: 'fly-3',
           setNumber: 3,
-          prev: '22×8',
+          prev: { weightKg: 22, reps: 8 },
           weightKg: 22.0,
           reps: 8,
           rir: 0,
@@ -108,7 +108,7 @@ export const INITIAL_WORKOUT_SESSION: WorkoutSession = {
         {
           id: 'ohp-1',
           setNumber: 1,
-          prev: '52.5×8',
+          prev: { weightKg: 52.5, reps: 8 },
           weightKg: 55.0,
           reps: 8,
           rir: 2,
@@ -118,7 +118,7 @@ export const INITIAL_WORKOUT_SESSION: WorkoutSession = {
         {
           id: 'ohp-2',
           setNumber: 2,
-          prev: '55×6',
+          prev: { weightKg: 55, reps: 6 },
           weightKg: 55.0,
           reps: 6,
           rir: 1,
@@ -137,7 +137,7 @@ export const INITIAL_WORKOUT_SESSION: WorkoutSession = {
         {
           id: 'cable-1',
           setNumber: 1,
-          prev: '25×12',
+          prev: { weightKg: 25, reps: 12 },
           weightKg: 27.5,
           reps: 12,
           rir: 2,

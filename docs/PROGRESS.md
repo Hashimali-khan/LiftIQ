@@ -5,7 +5,7 @@ Source of truth for scope: [LIFTIQ_COMPLETION_SPEC.md](./LIFTIQ_COMPLETION_SPEC.
 ## Stages
 
 - [x] **Stage 0**: Foundations (verified against the live project on 18 December 2026)
-- [ ] **Stage 1**: Auth, onboarding, profile, settings
+- [x] **Stage 1**: Auth, onboarding, profile, settings (tested against a stand-in Supabase; live checks below still open)
 - [ ] **Stage 2**: Exercise library and workout tracking
 - [ ] **Stage 3**: Nutrition planner and food logging
 - [ ] **Stage 4**: Weight, Today, analytics, reports and PDF
@@ -30,6 +30,23 @@ Source of truth for scope: [LIFTIQ_COMPLETION_SPEC.md](./LIFTIQ_COMPLETION_SPEC.
 
 The migration files stay in `supabase/migrations/` for new environments. Run them in filename order, then `supabase/seed.sql`. Before ever using `supabase db push` on the live project, compare `supabase migration list` with these files: the connector may have recorded different version numbers.
 
+## Manual steps after Stage 1
+
+No migration is needed.
+
+- [ ] Supabase -> Authentication -> URL Configuration: add `http://localhost:3000/reset-password` to Redirect URLs (and the production URL in Stage 6).
+- [ ] Open a real password-reset email link and set a new password.
+- [ ] Delete a **throwaway** account from Settings and check that it is gone from Authentication -> Users. This uses `SUPABASE_SERVICE_ROLE_KEY` in `backend/.env`.
+
+### Test by hand
+
+1. Register with a new email (7-character passwords are refused) and confirm the email if asked.
+2. Complete onboarding. `/today` must redirect back to `/onboarding` until it is finished.
+3. Check `weight_entries` for one row with today's local date, in kg.
+4. Close the browser, reopen it: still signed in.
+5. Settings: switch kg/lb and check Analytics and the live logger; change the rest timer and the password.
+6. Log out, then open `/today`: it redirects to `/login`.
+
 ## Broken (spec A2)
 
 - [ ] Default template sets fail to save while the UI says "Session Recorded!"; errors swallowed in `workoutService.ts` (Stage 2)
@@ -51,7 +68,7 @@ The migration files stay in `supabase/migrations/` for new environments. Run the
 
 ## Missing
 
-- [ ] Onboarding, profile editing, password reset, account deletion (Stage 1)
+- [x] Onboarding, profile editing, password reset, account deletion (Stage 1)
 - [ ] Custom exercises, favourites, templates, workout and exercise history (Stage 2)
 - [ ] Nutrition planner, manual food entry/editing, past days (Stage 3)
 - [ ] Real analytics, reports and PDF (Stage 4)
@@ -65,13 +82,26 @@ The migration files stay in `supabase/migrations/` for new environments. Run the
 - **Reports period** is `week` or `month` everywhere.
 - **PR function**: also closes a hole where a user could overwrite another user's set by id. Deleting a set does not recalculate PR flags on later sets.
 - **Migration 05 closes abandoned sessions**: each user keeps only the newest open one. Nothing is deleted.
-- **Stage 1**: remove `skipOnboarding` from `RouteGuards.tsx` with the placeholder page. `/reset-password` is a placeholder.
+- **Existing accounts** also go through onboarding once. Known answers and the latest weight are filled in.
+- **Password rule**: 8 characters applies to new passwords only, so older accounts with 6 or 7 characters can still sign in.
+- **Profile data**: `useProfile` reads and writes `profiles` directly through Supabase, so the app opens without FastAPI. `useMe` (`GET /api/v1/me`) feeds the Settings summary. `AuthContext` only knows who is signed in.
+- **Weights in the UI**: use `WeightInput` from `components/form.tsx` and `formatWeight`. They take and return kg; never convert by hand.
+- **Password recovery**: `lib/recovery.ts` must load before the Supabase client, which clears the URL.
+- **Account deletion** cascades through a custom exercise used in a workout, although that foreign key is `on delete restrict`. `test_me.py` covers it.
+- **TypeScript** now runs in `strict` mode.
+- **Stage 3, onboarding step 2**: goal and pace are saved to the profile. `GOALS` and `PACE_LIMITS` are in `lib/profileSchema.ts`. Generate the plan there and replace the "coming in a later update" line.
+- **Stage 4, Analytics and Today**: the demo numbers now follow the chosen unit but are still invented.
 - **Stage 2, existing data**: the live project has 6 workout sessions with no exercises or sets, left by the save bug. One is still open, so its owner will be offered it as a session to resume. Let the user delete sessions from the UI; do not clean them up silently.
 - **Stage 2**: `startDbWorkoutSession` continues an already-open session (the new unique index allows only one). `/workouts/active` is temporary until real ids exist. The finish dialog still shows an invented "burnt" value. e1RM should only be shown for 1-12 reps; the RPC returns it for any rep count.
 - **Stage 3**: the estimate route is already `POST /api/v1/food/estimate {text}`. Add the 3000 kcal per-item check through `ask_json(check=...)`. The plan baseline goes through `ask_json(fallback=...)`.
 - **Stage 4**: add `reportlab` and `matplotlib` to `requirements.txt`.
 - **Stage 6, security**: rotate the service-role key, the Gemini key and the database password, and move the project from the legacy `anon`/`service_role` keys to the new publishable/secret API keys. Update every environment afterwards.
 - **Pending AI logs**: a row left as `pending` means the server stopped mid-call. It still counts towards the limit.
+
+## How Stage 1 was checked
+
+- Backend tests, including RLS and the deletion cascade, on a throwaway Postgres (PGlite). Vitest for units, dates and form rules.
+- Chrome, with the real backend and a stand-in Supabase on that same Postgres: every step listed above, a failed save during onboarding, expired and valid reset links, and account deletion.
 
 ## How Stage 0 was checked
 

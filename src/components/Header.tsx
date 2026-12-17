@@ -1,6 +1,6 @@
 import React from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { useAuth } from '../context/AuthContext';
+import { useProfile } from '../hooks/useProfile';
 
 const TITLES: [prefix: string, title: string][] = [
   ['/today', 'Today'],
@@ -17,7 +17,7 @@ const TITLES: [prefix: string, title: string][] = [
 
 export const Header: React.FC = () => {
   const { pathname } = useLocation();
-  const { displayName } = useAuth();
+  const { displayName } = useProfile();
   const title = TITLES.find(([prefix]) => pathname.startsWith(prefix))?.[1] ?? 'LiftIQ';
 
   return (

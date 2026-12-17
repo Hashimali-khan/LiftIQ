@@ -20,6 +20,7 @@ Fill in **backend/.env** (see `backend/.env.example` for every variable):
 - `SUPABASE_URL`: required. Without it every API route answers 503.
 - `DATABASE_URL`: the Supabase pooler connection string. Without it, AI limits are only kept in memory.
 - `AI_PROVIDER` (`gemini` or `grok`) with that provider's key and model name.
+- `SUPABASE_SERVICE_ROLE_KEY`: needed only for account deletion.
 - `SUPABASE_JWT_SECRET`: only for projects that still sign tokens with the legacy HS256 secret.
 
 The root `.env` (see `.env.example`) holds only public `VITE_` values. Never put a secret in a `VITE_` variable.
@@ -36,6 +37,8 @@ backend/.venv/bin/uvicorn app.main:app --app-dir backend --host 127.0.0.1 --port
 npm run dev
 ```
 
+For password-reset emails, add `http://localhost:3000/reset-password` to Supabase -> Authentication -> URL Configuration -> Redirect URLs.
+
 Open http://localhost:3000. Vite proxies `/api` to http://127.0.0.1:8000; `FASTAPI_PROXY_TARGET` can override that server-side target. Existing HMR/watch settings are preserved. API docs: http://127.0.0.1:8000/docs. Liveness: `curl http://127.0.0.1:8000/health`.
 
 ## Checks
@@ -47,11 +50,13 @@ cd backend
 
 Database tests are skipped unless `TEST_DATABASE_URL` points at a disposable database with the migrations applied. Never use the real project.
 
-From the repository root: `npm run lint` and `npm run build`.
+From the repository root: `npm run lint`, `npm test` and `npm run build`.
 
 ## API and submission scope
 
 - `GET /health`: public liveness check.
+- `GET /api/v1/me`: profile, latest weight and active nutrition plan (`null` until one exists).
+- `DELETE /api/v1/me`: permanently deletes the caller's account. Needs `SUPABASE_SERVICE_ROLE_KEY` in `backend/.env`.
 - `POST /api/v1/coach/chat` `{message, history}`: general coaching, not personalised yet.
 - `POST /api/v1/food/estimate` `{text}`: AI meal estimate. Saves nothing.
 

@@ -1,8 +1,11 @@
 import React, { useState } from 'react';
 import { CoachChatMessage } from '../types';
+import { useProfile } from '../hooks/useProfile';
 import { AI_TIMEOUT_MS, api } from '../lib/api';
+import { formatWeight } from '../lib/units';
 
 export const CoachScreen: React.FC = () => {
+  const { unit } = useProfile();
   const [activeSegment, setActiveSegment] = useState<'ai' | 'plateau' | 'overload'>('ai');
   const [showAdaptationBanner, setShowAdaptationBanner] = useState<boolean>(false);
   const [messages, setMessages] = useState<CoachChatMessage[]>([]);
@@ -132,7 +135,7 @@ export const CoachScreen: React.FC = () => {
                 <p className="text-xs text-[#e5e1e4] leading-snug">
                   <span className="font-semibold text-[#acf847]">Progressive Overload Detected:</span>{' '}
                   Ready to increase Bench Press by{' '}
-                  <span className="text-[#f97316] font-bold">+2.5kg</span> based on RIR trends.
+                  <span className="text-[#f97316] font-bold">+{formatWeight(2.5, unit)}</span> based on RIR trends.
                 </p>
               </div>
               <button

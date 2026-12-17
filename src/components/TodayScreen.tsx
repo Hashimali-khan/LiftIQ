@@ -1,7 +1,9 @@
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '../context/AuthContext';
+import { useProfile } from '../hooks/useProfile';
 import { localDateISO } from '../lib/dates';
 import { supabase } from '../lib/supabase';
+import { fromKg } from '../lib/units';
 
 interface TodayScreenProps {
   onStartWorkout: () => void;
@@ -12,7 +14,8 @@ export const TodayScreen: React.FC<TodayScreenProps> = ({
   onStartWorkout,
   onNavigateTab,
 }) => {
-  const { user, profile } = useAuth();
+  const { user } = useAuth();
+  const { displayName: athleteGreeting, unit } = useProfile();
   const [hydrationMl, setHydrationMl] = useState<number>(2400);
   const maxHydration = 3500;
   const [waterBurst, setWaterBurst] = useState(false);
@@ -41,7 +44,6 @@ export const TodayScreen: React.FC<TodayScreenProps> = ({
   };
 
   const hydrationPercent = Math.min(100, (hydrationMl / maxHydration) * 100);
-  const athleteGreeting = profile?.name || (user?.email ? user.email.split('@')[0] : 'Alex');
 
   return (
     <div className="flex flex-col w-full px-4 max-w-lg md:max-w-2xl lg:max-w-4xl mx-auto space-y-5 pb-28 pt-2">
@@ -241,10 +243,10 @@ export const TodayScreen: React.FC<TodayScreenProps> = ({
           </div>
           <div className="mt-3">
             <div className="font-['Space_Grotesk'] text-2xl sm:text-3xl font-bold text-[#e5e1e4] tracking-tight leading-none tabular-nums">
-              14.2k
+              {(fromKg(14200, unit) / 1000).toFixed(1)}k
             </div>
             <span className="font-['Space_Grotesk'] text-[10px] text-[#94de2d] font-bold uppercase tracking-wide mt-1 block">
-              KG ACCUMULATED
+              {unit} ACCUMULATED
             </span>
           </div>
         </div>

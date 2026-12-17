@@ -2,6 +2,9 @@ import React, { useState, useEffect, useRef } from 'react';
 import { WorkoutSession, WorkoutSet, ExerciseItem } from '../types';
 import { MUSCLE_GROUPS, vocabLabel } from '../types/vocab';
 import { useAuth } from '../context/AuthContext';
+import { useProfile } from '../hooks/useProfile';
+import { formatWeight, fromKg, inputDecimals } from '../lib/units';
+import { WeightInput } from './form';
 import {
   fetchExercisesFromDb,
   startDbWorkoutSession,
@@ -23,6 +26,8 @@ export const ActiveWorkoutScreen: React.FC<ActiveWorkoutScreenProps> = ({
   onBack,
 }) => {
   const { user } = useAuth();
+  const { profile, unit } = useProfile();
+  const restDefault = profile?.rest_seconds_default ?? 90;
   const [dbSessionId, setDbSessionId] = useState<string>(session.id || crypto.randomUUID());
   const [elapsedSeconds, setElapsedSeconds] = useState<number>(0);
   const [heartRate, setHeartRate] = useState<number>(142);
@@ -169,8 +174,8 @@ export const ActiveWorkoutScreen: React.FC<ActiveWorkoutScreenProps> = ({
 
     if (newDoneState) {
       // Trigger rest timer
-      setRestSeconds(90);
-      setRestTotalDuration(90);
+      setRestSeconds(restDefault);
+      setRestTotalDuration(restDefault);
       if (typeof navigator !== 'undefined' && navigator.vibrate) {
         navigator.vibrate([100, 50, 100]);
       }
@@ -197,7 +202,7 @@ export const ActiveWorkoutScreen: React.FC<ActiveWorkoutScreenProps> = ({
           setPrCount((prev) => prev + 1);
           const currentEx = exercises.find((e) => e.id === exerciseId);
           setPrBannerText(
-            `New PR on ${currentEx?.name || 'Exercise'}! ${setItem.weightKg}kg for ${setItem.reps} reps (e1RM: ${result.e1rm}kg)`
+            `New PR on ${currentEx?.name || 'Exercise'}! ${formatWeight(setItem.weightKg, unit, inputDecimals(unit))} for ${setItem.reps} reps (e1RM: ${formatWeight(result.e1rm, unit)})`
           );
           setShowPrBanner(true);
 
@@ -235,7 +240,7 @@ export const ActiveWorkoutScreen: React.FC<ActiveWorkoutScreenProps> = ({
         const newSet: WorkoutSet = {
           id: crypto.randomUUID(),
           setNumber: newSetNumber,
-          prev: lastSet ? `${lastSet.weightKg}×${lastSet.reps}` : '80×10',
+          prev: lastSet ? { weightKg: lastSet.weightKg, reps: lastSet.reps } : null,
           weightKg: lastSet ? lastSet.weightKg : 80,
           reps: lastSet ? lastSet.reps : 8,
           rir: 1,
@@ -265,7 +270,7 @@ export const ActiveWorkoutScreen: React.FC<ActiveWorkoutScreenProps> = ({
         {
           id: crypto.randomUUID(),
           setNumber: 1,
-          prev: '—',
+          prev: null,
           weightKg: 60,
           reps: 10,
           rir: 2,
@@ -275,7 +280,7 @@ export const ActiveWorkoutScreen: React.FC<ActiveWorkoutScreenProps> = ({
         {
           id: crypto.randomUUID(),
           setNumber: 2,
-          prev: '—',
+          prev: null,
           weightKg: 65,
           reps: 8,
           rir: 1,
@@ -285,7 +290,7 @@ export const ActiveWorkoutScreen: React.FC<ActiveWorkoutScreenProps> = ({
         {
           id: crypto.randomUUID(),
           setNumber: 3,
-          prev: '—',
+          prev: null,
           weightKg: 70,
           reps: 6,
           rir: 1,
@@ -516,7 +521,7 @@ export const ActiveWorkoutScreen: React.FC<ActiveWorkoutScreenProps> = ({
               <div className="grid grid-cols-12 gap-1.5 px-2 py-1 text-[#a78b7d] font-['Space_Grotesk'] text-[10px] tracking-wider uppercase items-center text-center">
                 <span className="col-span-2 text-left">Set</span>
                 <span className="col-span-2">Prev</span>
-                <span className="col-span-3">Weight (Kg)</span>
+                <span className="col-span-3">Weight ({unit})</span>
                 <span className="col-span-2">Reps</span>
                 <span className="col-span-1">RIR</span>
                 <span className="col-span-2 text-right">Log</span>
@@ -559,23 +564,19 @@ export const ActiveWorkoutScreen: React.FC<ActiveWorkoutScreenProps> = ({
 
                     {/* Previous Set Performance */}
                     <span className="col-span-2 text-xs text-[#a78b7d] tabular-nums font-mono">
-                      {setItem.prev || '—'}
+                      {setItem.prev
+                        ? `${fromKg(setItem.prev.weightKg, unit, inputDecimals(unit))}×${setItem.prev.reps}`
+                        : '—'}
                     </span>
 
                     {/* Editable Weight Input */}
                     <div className="col-span-3 bg-[#0e0e10] py-1 px-1.5 rounded-lg border border-[#2a2a2c] focus-within:border-[#f97316] flex items-center justify-center">
-                      <input
-                        type="number"
-                        step="0.5"
-                        min="0"
-                        value={setItem.weightKg}
-                        onChange={(e) =>
-                          handleUpdateSetValue(
-                            currentExercise.id,
-                            setItem.id,
-                            'weightKg',
-                            parseFloat(e.target.value) || 0
-                          )
+                      <WeightInput
+                        aria-label={`Set ${setItem.setNumber} weight in ${unit}`}
+                        unit={unit}
+                        valueKg={setItem.weightKg}
+                        onChangeKg={(kg) =>
+                          handleUpdateSetValue(currentExercise.id, setItem.id, 'weightKg', kg ?? 0)
                         }
                         className="w-full bg-transparent text-center font-['Space_Grotesk'] text-xs sm:text-sm font-bold text-[#e5e1e4] focus:outline-none tabular-nums"
                       />

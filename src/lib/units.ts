@@ -22,3 +22,26 @@ export function toKg(value: number, unit: WeightUnit): number {
 export function formatWeight(kg: number, unit: WeightUnit, decimals = 1): string {
   return `${fromKg(kg, unit, decimals).toLocaleString()} ${unit}`;
 }
+
+/** Most decimals worth showing in an input. Plates come in 1.25 kg steps, so kg needs two. */
+export const inputDecimals = (unit: WeightUnit) => (unit === 'kg' ? 2 : 1);
+
+/** Reads a typed number. Accepts a decimal comma. Null when empty or not a number. */
+export function parseDecimal(text: string): number | null {
+  const value = text.trim().replace(',', '.');
+  return /^(\d+\.?\d*|\.\d+)$/.test(value) ? Number(value) : null;
+}
+
+// Height is always STORED in cm.
+
+const CM_PER_INCH = 2.54;
+
+/** cm -> feet and whole inches. Rounds before splitting, so 182.5 cm is 6'0", never 5'12". */
+export function cmToFtIn(cm: number): { feet: number; inches: number } {
+  const total = Math.round(cm / CM_PER_INCH);
+  return { feet: Math.floor(total / 12), inches: total % 12 };
+}
+
+export function ftInToCm(feet: number, inches: number): number {
+  return round((feet * 12 + inches) * CM_PER_INCH, 2);
+}

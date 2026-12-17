@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { MealEstimate, MealGroup } from '../types';
 import { INITIAL_MEALS } from '../data/mockData';
 import { useAuth } from '../context/AuthContext';
+import { useProfile } from '../hooks/useProfile';
 import { AI_TIMEOUT_MS, api } from '../lib/api';
 import { localDateISO } from '../lib/dates';
 import { supabase } from '../lib/supabase';
@@ -11,7 +12,8 @@ interface NutritionScreenProps {
 }
 
 export const NutritionScreen: React.FC<NutritionScreenProps> = () => {
-  const { user, profile } = useAuth();
+  const { user } = useAuth();
+  const { profile } = useProfile();
   const [selectedDay, setSelectedDay] = useState<string>('WED 10');
   const [meals, setMeals] = useState<MealGroup[]>(INITIAL_MEALS);
   const [naturalMealInput, setNaturalMealInput] = useState<string>('');

@@ -2,15 +2,26 @@ import React, { useState, useEffect } from 'react';
 import { INITIAL_WEIGHT_HISTORY } from '../data/mockData';
 import { WeightRecord } from '../types';
 import { useAuth } from '../context/AuthContext';
+import { useProfile } from '../hooks/useProfile';
 import { localDateISO } from '../lib/dates';
+import { errorMessage } from '../lib/errors';
 import { supabase } from '../lib/supabase';
+import { formatWeight, fromKg, toKg } from '../lib/units';
+import { WeightInput } from './form';
+
+// Same limits as the CHECK constraint on weight_entries.
+const MIN_KG = 20;
+const MAX_KG = 400;
 
 export const AnalyticsScreen: React.FC = () => {
   const { user } = useAuth();
+  const { profile, unit } = useProfile();
   const [metricTab, setMetricTab] = useState<'weight' | 'tonnage' | '1rm' | 'calories'>('weight');
   const [timeframe, setTimeframe] = useState<'1W' | '1M' | '3M' | '6M' | 'ALL'>('1M');
   const [currentWeight, setCurrentWeight] = useState<number>(78.4);
-  const [inputWeight, setInputWeight] = useState<number>(78.4);
+  const [inputWeight, setInputWeight] = useState<number | null>(78.4);
+  const [saving, setSaving] = useState<boolean>(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
   const [standardConditions, setStandardConditions] = useState<boolean>(true);
   const [weightLogs, setWeightLogs] = useState<WeightRecord[]>(INITIAL_WEIGHT_HISTORY);
   const [savedAlert, setSavedAlert] = useState<boolean>(false);
@@ -30,7 +41,7 @@ export const AnalyticsScreen: React.FC = () => {
           const mapped: WeightRecord[] = data.map((entry, idx) => {
             const nextOlder = data[idx + 1];
             const delta = nextOlder
-              ? parseFloat((Number(entry.weight_kg) - Number(nextOlder.weight_kg)).toFixed(1))
+              ? Number(entry.weight_kg) - Number(nextOlder.weight_kg)
               : 0;
             return {
               date: entry.measured_on,
@@ -50,46 +61,51 @@ export const AnalyticsScreen: React.FC = () => {
       });
   }, [user]);
 
-  const handleDecrement = () => {
-    setInputWeight((prev) => Math.max(30, parseFloat((prev - 0.1).toFixed(1))));
-  };
-
-  const handleIncrement = () => {
-    setInputWeight((prev) => Math.min(250, parseFloat((prev + 0.1).toFixed(1))));
+  // One step is 0.1 of the unit the user sees.
+  const stepWeight = (direction: 1 | -1) => {
+    setInputWeight((prev) => {
+      const next = toKg(fromKg(prev ?? currentWeight, unit) + direction * 0.1, unit);
+      return Math.min(MAX_KG, Math.max(MIN_KG, next));
+    });
   };
 
   const handleLogWeight = async () => {
-    setCurrentWeight(inputWeight);
+    if (!user || saving) return;
+    setSaveError(null);
+    if (inputWeight === null || inputWeight < MIN_KG || inputWeight > MAX_KG) {
+      setSaveError(`Enter a weight between ${formatWeight(MIN_KG, unit)} and ${formatWeight(MAX_KG, unit)}.`);
+      return;
+    }
     const todayStr = localDateISO();
-    const prevWeight = weightLogs[0]?.weightKg || inputWeight;
+    const tag = standardConditions ? 'Fasted AM' : 'Non-standard';
 
+    setSaving(true);
+    const { error } = await supabase.from('weight_entries').upsert(
+      { user_id: user.id, measured_on: todayStr, weight_kg: inputWeight, note: tag },
+      { onConflict: 'user_id,measured_on' }
+    );
+    setSaving(false);
+    if (error) {
+      setSaveError(errorMessage(error));
+      return;
+    }
+
+    const earlier = weightLogs.filter((w) => w.date !== todayStr);
+    const prevWeight = earlier[0]?.weightKg ?? inputWeight;
     const newRecord: WeightRecord = {
       date: todayStr,
       dayLabel: 'Today',
       dayNumber: String(new Date().getDate()).padStart(2, '0'),
       weightKg: inputWeight,
-      deltaKg: parseFloat((inputWeight - prevWeight).toFixed(1)),
-      rollingAvg7dKg: parseFloat(((inputWeight + prevWeight * 6) / 7).toFixed(1)),
-      tag: standardConditions ? 'Fasted AM' : 'Non-standard',
+      deltaKg: inputWeight - prevWeight,
+      rollingAvg7dKg: (inputWeight + prevWeight * 6) / 7,
+      tag,
       standardConditions,
     };
-
-    setWeightLogs((prev) => [newRecord, ...prev.filter((w) => w.date !== todayStr)]);
+    setWeightLogs([newRecord, ...earlier]);
+    setCurrentWeight(inputWeight);
     setSavedAlert(true);
     setTimeout(() => setSavedAlert(false), 2000);
-
-    // Save to Supabase
-    if (user) {
-      await supabase.from('weight_entries').upsert(
-        {
-          user_id: user.id,
-          measured_on: todayStr,
-          weight_kg: inputWeight,
-          note: standardConditions ? 'Fasted AM' : 'Non-standard',
-        },
-        { onConflict: 'user_id,measured_on' }
-      );
-    }
   };
 
   return (
@@ -187,10 +203,10 @@ export const AnalyticsScreen: React.FC = () => {
             </span>
             <div className="flex items-baseline gap-2 mt-1">
               <span className="font-['Space_Grotesk'] text-4xl sm:text-5xl font-bold text-[#e5e1e4] tracking-tight tabular-nums">
-                {currentWeight.toFixed(1)}
+                {fromKg(currentWeight, unit).toFixed(1)}
               </span>
               <span className="font-['Space_Grotesk'] text-lg text-[#a78b7d] font-bold">
-                kg
+                {unit}
               </span>
             </div>
           </div>
@@ -198,10 +214,13 @@ export const AnalyticsScreen: React.FC = () => {
           <div className="flex flex-col items-end gap-1">
             <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#94de2d]/15 text-[#94de2d] font-['Space_Grotesk'] text-[11px] font-bold shadow-[0_0_12px_rgba(148,222,45,0.25)] border border-[#94de2d]/30">
               <span className="material-symbols-outlined text-[14px]">arrow_downward</span>
-              -1.8 kg this month
+              -{formatWeight(1.8, unit)} this month
             </span>
             <span className="text-xs text-[#a78b7d]">
-              Target: <strong className="text-[#e5e1e4]">76.0 kg</strong>
+              Target:{' '}
+              <strong className="text-[#e5e1e4]">
+                {profile?.goal_weight_kg ? formatWeight(profile.goal_weight_kg, unit) : 'Not set'}
+              </strong>
             </span>
           </div>
         </div>
@@ -215,9 +234,9 @@ export const AnalyticsScreen: React.FC = () => {
               Wed, Oct 11:
             </span>
             <span className="font-['Space_Grotesk'] text-xs text-[#ffb690] font-bold">
-              {currentWeight.toFixed(1)} kg
+              {formatWeight(currentWeight, unit)}
             </span>
-            <span className="font-['Space_Grotesk'] text-xs text-[#94de2d]">(-0.2 kg)</span>
+            <span className="font-['Space_Grotesk'] text-xs text-[#94de2d]">(-{formatWeight(0.2, unit)})</span>
           </div>
 
           <svg
@@ -345,7 +364,7 @@ export const AnalyticsScreen: React.FC = () => {
           </div>
           <div className="flex items-center gap-1 text-[#94de2d] font-semibold">
             <span className="material-symbols-outlined text-[14px]">flag</span>
-            <span>-0.45 kg/wk</span>
+            <span>-{formatWeight(0.45, unit, 2)}/wk</span>
           </div>
         </div>
       </section>
@@ -386,11 +405,11 @@ export const AnalyticsScreen: React.FC = () => {
           </div>
           <div className="my-1.5">
             <div className="font-['Space_Grotesk'] text-lg font-bold text-[#e5e1e4] leading-tight">
-              63.8 <span className="text-xs font-normal text-[#a78b7d]">kg</span>
+              {fromKg(63.8, unit)} <span className="text-xs font-normal text-[#a78b7d]">{unit}</span>
             </div>
             <div className="flex items-center gap-1 text-[#94de2d] font-['Space_Grotesk'] text-[10px] font-bold mt-0.5">
               <span className="material-symbols-outlined text-[12px]">arrow_upward</span>
-              +0.6 kg
+              +{formatWeight(0.6, unit)}
             </div>
           </div>
           <div className="w-full bg-[#353437] rounded-full h-1">
@@ -409,7 +428,7 @@ export const AnalyticsScreen: React.FC = () => {
           </div>
           <div className="my-1.5">
             <div className="font-['Space_Grotesk'] text-lg font-bold text-[#e5e1e4] leading-tight">
-              78.6 <span className="text-xs font-normal text-[#a78b7d]">kg</span>
+              {fromKg(78.6, unit)} <span className="text-xs font-normal text-[#a78b7d]">{unit}</span>
             </div>
             <div className="flex items-center gap-1 text-[#4cd7f6] font-['Space_Grotesk'] text-[10px] font-bold mt-0.5">
               <span className="material-symbols-outlined text-[12px]">horizontal_rule</span>
@@ -439,25 +458,25 @@ export const AnalyticsScreen: React.FC = () => {
         {/* Stepper Wells */}
         <div className="flex items-center justify-between gap-3 bg-[#0e0e10] p-2 sm:p-3 rounded-xl border border-[#201f22]">
           <button
-            onClick={handleDecrement}
+            onClick={() => stepWeight(-1)}
             className="w-12 h-12 rounded-xl bg-[#2a2a2c] text-[#e5e1e4] flex items-center justify-center active:scale-95 transition-transform border border-[#353437] shadow-sm font-['Space_Grotesk'] text-base font-bold select-none cursor-pointer"
           >
             −0.1
           </button>
           <div className="flex items-baseline justify-center gap-1.5">
-            <input
-              className="w-24 text-center font-['Space_Grotesk'] text-4xl font-bold bg-transparent text-[#ffb690] focus:outline-none tracking-tight tabular-nums"
-              step="0.1"
-              type="number"
-              value={inputWeight}
-              onChange={(e) => setInputWeight(parseFloat(e.target.value) || 78.4)}
+            <WeightInput
+              aria-label={`Weight in ${unit}`}
+              className="w-28 text-center font-['Space_Grotesk'] text-4xl font-bold bg-transparent text-[#ffb690] focus:outline-none tracking-tight tabular-nums"
+              unit={unit}
+              valueKg={inputWeight}
+              onChangeKg={setInputWeight}
             />
             <span className="font-['Space_Grotesk'] text-lg text-[#a78b7d] font-bold select-none">
-              kg
+              {unit}
             </span>
           </div>
           <button
-            onClick={handleIncrement}
+            onClick={() => stepWeight(1)}
             className="w-12 h-12 rounded-xl bg-[#2a2a2c] text-[#e5e1e4] flex items-center justify-center active:scale-95 transition-transform border border-[#353437] shadow-sm font-['Space_Grotesk'] text-base font-bold select-none cursor-pointer"
           >
             +0.1
@@ -493,9 +512,12 @@ export const AnalyticsScreen: React.FC = () => {
           </button>
         </div>
 
+        {saveError && <p role="alert" className="text-xs text-red-300">{saveError}</p>}
+
         {/* Log Action Button */}
         <button
-          onClick={handleLogWeight}
+          onClick={() => void handleLogWeight()}
+          disabled={saving}
           className={`w-full py-3.5 rounded-full font-['Space_Grotesk'] text-sm font-bold uppercase tracking-wide active:scale-[0.98] transition-all flex items-center justify-center gap-2 cursor-pointer ${
             savedAlert
               ? 'bg-[#94de2d] text-[#1f3700] shadow-[0_0_24px_rgba(148,222,45,0.6)]'
@@ -505,7 +527,7 @@ export const AnalyticsScreen: React.FC = () => {
           <span className="material-symbols-outlined font-bold text-[20px]">
             {savedAlert ? 'task_alt' : 'check_circle'}
           </span>
-          <span>{savedAlert ? 'Saved to Kinetics' : "Log Today's Weight"}</span>
+          <span>{saving ? 'Saving…' : savedAlert ? 'Saved to Kinetics' : "Log Today's Weight"}</span>
         </button>
       </section>
 
@@ -539,9 +561,9 @@ export const AnalyticsScreen: React.FC = () => {
                 <div className="flex flex-col">
                   <div className="flex items-baseline gap-1">
                     <span className="font-['Space_Grotesk'] text-base font-bold text-[#e5e1e4]">
-                      {log.weightKg.toFixed(1)}
+                      {fromKg(log.weightKg, unit).toFixed(1)}
                     </span>
-                    <span className="text-xs text-[#a78b7d]">kg</span>
+                    <span className="text-xs text-[#a78b7d]">{unit}</span>
                   </div>
                   <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#353437] text-[#e0c0b1] font-['Space_Grotesk'] text-[10px] w-fit mt-0.5">
                     {log.tag}
@@ -554,10 +576,10 @@ export const AnalyticsScreen: React.FC = () => {
                     log.deltaKg <= 0 ? 'text-[#94de2d]' : 'text-[#ffb690]'
                   }`}
                 >
-                  {log.deltaKg > 0 ? `+${log.deltaKg} kg` : `${log.deltaKg} kg`}
+                  {log.deltaKg > 0 ? '+' : ''}{formatWeight(log.deltaKg, unit)}
                 </span>
                 <span className="text-[11px] text-[#a78b7d]">
-                  7D: {log.rollingAvg7dKg.toFixed(1)} kg
+                  7D: {formatWeight(log.rollingAvg7dKg, unit)}
                 </span>
               </div>
             </div>

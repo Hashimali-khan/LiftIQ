@@ -11,6 +11,7 @@ import { AuthProvider } from './context/AuthContext';
 import { LiveWorkoutPage } from './pages/LiveWorkoutPage';
 import { OnboardingPage } from './pages/OnboardingPage';
 import { PlaceholderPage } from './pages/PlaceholderPage';
+import { ResetPasswordPage } from './pages/ResetPasswordPage';
 import { SettingsPage } from './pages/SettingsPage';
 
 // Stage 2 creates a real session row and navigates to its id instead.
@@ -27,7 +28,7 @@ export default function App() {
           <Route path="/login" element={<AuthScreen key="signin" mode="signin" />} />
           <Route path="/register" element={<AuthScreen key="signup" mode="signup" />} />
         </Route>
-        <Route path="/reset-password" element={<PlaceholderPage title="Reset password" />} />
+        <Route path="/reset-password" element={<ResetPasswordPage />} />
 
         <Route element={<RequireUser />}>
           <Route path="/onboarding" element={<OnboardingPage />} />

@@ -8,3 +8,8 @@ export function localDateISO(d: Date = new Date()): string {
   const day = String(d.getDate()).padStart(2, '0');
   return `${d.getFullYear()}-${month}-${day}`;
 }
+
+/** The local date `years` years before `from`, as YYYY-MM-DD. */
+export function yearsAgoISO(years: number, from: Date = new Date()): string {
+  return localDateISO(new Date(from.getFullYear() - years, from.getMonth(), from.getDate()));
+}

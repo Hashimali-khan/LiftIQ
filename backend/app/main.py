@@ -8,8 +8,9 @@ from app.core.config import Settings
 from app.core.db import Database
 from app.core.errors import error_response, register_error_handlers
 from app.core.rate_limit import DatabaseUsageLog, MemoryUsageLog
-from app.routers import coach, food, health
+from app.routers import coach, food, health, me
 from app.services.ai_service import AIService, create_provider
+from app.services.supabase_admin import SupabaseAdmin
 
 MAX_BODY_BYTES = 131072
 logger = logging.getLogger("uvicorn.error")
@@ -26,6 +27,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         logger.warning("DATABASE_URL is not set: AI limits are kept in memory and reset on restart.")
     usage_log = DatabaseUsageLog(app.state.database, *limits) if app.state.database else MemoryUsageLog(*limits)
     app.state.verifier = TokenVerifier(settings)
+    app.state.supabase_admin = SupabaseAdmin(settings)
     app.state.ai = AIService(create_provider(settings), usage_log)
 
     app.add_middleware(CORSMiddleware, allow_origins=settings.allowed_origins,
@@ -50,6 +52,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     v1 = APIRouter(prefix="/api/v1")
     v1.include_router(coach.router)
     v1.include_router(food.router)
+    v1.include_router(me.router)
     app.include_router(v1)
     return app
 

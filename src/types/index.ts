@@ -1,7 +1,7 @@
 export interface WorkoutSet {
   id: string;
   setNumber: number;
-  prev: string;
+  prev: { weightKg: number; reps: number } | null;
   weightKg: number;
   reps: number;
   rir: number;

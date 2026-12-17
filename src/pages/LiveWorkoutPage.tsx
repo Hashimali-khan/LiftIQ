@@ -1,6 +1,8 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ActiveWorkoutScreen } from '../components/ActiveWorkoutScreen';
+import { useProfile } from '../hooks/useProfile';
+import { formatWeight } from '../lib/units';
 import { INITIAL_WORKOUT_SESSION } from '../data/mockData';
 
 interface WorkoutStats {
@@ -12,6 +14,7 @@ interface WorkoutStats {
 /** Hosts the existing logger. Stage 2 replaces the mock session with the real :id row. */
 export const LiveWorkoutPage: React.FC = () => {
   const navigate = useNavigate();
+  const { unit } = useProfile();
   const [stats, setStats] = useState<WorkoutStats | null>(null);
 
   return (
@@ -32,7 +35,7 @@ export const LiveWorkoutPage: React.FC = () => {
                 Session Recorded!
               </h3>
               <p className="text-xs text-[#e0c0b1]/80 mt-1">
-                {stats.tonnageKg.toLocaleString()} kg volume accumulated. {stats.prCount > 0 ? `${stats.prCount} new Personal Record verified!` : 'Session committed to Supabase.'}
+                {formatWeight(stats.tonnageKg, unit, 0)} volume accumulated. {stats.prCount > 0 ? `${stats.prCount} new Personal Record verified!` : 'Session committed to Supabase.'}
               </p>
             </div>
 
@@ -43,7 +46,7 @@ export const LiveWorkoutPage: React.FC = () => {
               </div>
               <div>
                 <span className="text-[#a78b7d] block text-[10px]">TONNAGE</span>
-                <span className="font-bold text-[#94de2d]">{stats.tonnageKg.toLocaleString()} kg</span>
+                <span className="font-bold text-[#94de2d]">{formatWeight(stats.tonnageKg, unit, 0)}</span>
               </div>
               <div>
                 <span className="text-[#a78b7d] block text-[10px]">BURNT</span>

@@ -8,7 +8,7 @@ Source of truth for scope: [LIFTIQ_COMPLETION_SPEC.md](./LIFTIQ_COMPLETION_SPEC.
 - [x] **Stage 1**: Auth, onboarding, profile, settings (tested against a stand-in Supabase; live checks below still open)
 - [x] **Stage 2**: Exercise library and workout tracking (tested against a stand-in Supabase; **migration 07 is not applied to the live project yet**)
 - [x] **Stage 3**: Nutrition planner and food logging (tested with mocked AI and a throwaway database; **migration 08 is not applied to the live project yet**)
-- [ ] **Stage 4**: Weight, Today, analytics, reports and PDF
+- [x] **Stage 4**: Weight, Today, analytics, reports and PDF (tested against a stand-in Supabase; **migration 09 is not applied to the live project yet**)
 - [ ] **Stage 5**: AI coach and insights
 - [ ] **Stage 6**: Hardening, deployment, docs
 - [ ] **Stage 7**: Final verification
@@ -77,6 +77,22 @@ No migration is needed.
 7. Activate an older plan in the history. The targets and the goal in Settings follow it.
 8. Try the microphone in Chrome. In a browser without speech recognition the button is hidden.
 
+## Manual steps after Stage 4
+
+- [ ] **Apply migration 09** (`supabase/migrations/20261218000900_report_cache.sql`), after 07 and 08: paste it into the Supabase SQL editor and run it once. Until then the current week and month work, but every finished one fails with "The database is missing an update". It deletes no user data and is safe to run again.
+- [ ] `cd backend && .venv/bin/pip install -r requirements.txt` (adds ReportLab and matplotlib), then restart the backend.
+- [ ] Optional demo account: `cd backend && .venv/bin/python scripts/seed_demo_user.py --confirm`. **It writes to the database in `backend/.env`.** It prints a random password once (or use `--password`). Running it again replaces the demo data only, and it refuses an account it did not create.
+
+### Test by hand
+
+1. Analytics -> Body weight: save today's weight, then save it again with another value: there is still one row for the day. Try 19 kg and a future date: both are refused.
+2. Edit and delete a weigh-in in the list. The chart, the cards and Today follow.
+3. Switch to lb in Settings: every weight and volume follows.
+4. Tonnage, 1RM strength and Caloric balance: hover a chart, change the range, open "Show as a table".
+5. Reports: go back one week and compare with your own sum. Download the PDF and open it.
+6. Correct a set in that past week and reload the report: it changes too.
+7. Today: start a template, tick two sets, go back. Session, Tonnage and Sets today move. Add water, reload, undo it.
+
 ## Broken (spec A2)
 
 - [x] Default template sets fail to save while the UI says "Session Recorded!"; errors swallowed in `workoutService.ts` (Stage 2; needs migration 07)
@@ -90,8 +106,8 @@ No migration is needed.
 
 ## Demo-only or fake
 
-- [ ] Today, hydration, header "14D" streak (Stage 4)
-- [ ] Analytics chart, stat cards and coach feedback (Stage 4)
+- [x] Today, hydration, header "14D" streak (Stage 4)
+- [x] Analytics chart, stat cards and coach feedback (Stage 4)
 - [ ] Coach plateau/overload tabs and telemetry cards (Stage 5)
 - [x] Desktop dashboard (removed in Stage 0, replaced by the sidebar)
 - [x] Profile modal values (removed in Stage 0; `/settings` shows real values)
@@ -101,7 +117,7 @@ No migration is needed.
 - [x] Onboarding, profile editing, password reset, account deletion (Stage 1)
 - [x] Custom exercises, favourites, templates, workout and exercise history (Stage 2)
 - [x] Nutrition planner, manual food entry/editing, past days (Stage 3)
-- [ ] Real analytics, reports and PDF (Stage 4)
+- [x] Real analytics, reports and PDF (Stage 4; needs migration 09)
 - [ ] Data-grounded coach, overload/plateau rules, weekly AI plan (Stage 5)
 - [x] Rate limits, `ai_logs`, root `.env.example`, CI (Stage 0)
 - [ ] Deployment config (Stage 6)
@@ -119,7 +135,6 @@ No migration is needed.
 - **Password recovery**: `lib/recovery.ts` must load before the Supabase client, which clears the URL.
 - **Account deletion** cascades through a custom exercise used in a workout, although that foreign key is `on delete restrict`. `test_me.py` covers it.
 - **TypeScript** now runs in `strict` mode.
-- **Stage 4, Analytics and Today**: the demo numbers now follow the chosen unit but are still invented.
 - **Existing sessions**: the live project has 6 workout sessions without exercises or sets, left by the old save bug. One is still open, so its owner sees "Resume workout" and can delete it there. The others appear in History with 0 exercises.
 - **Saving workouts**: a tick, a total or a PR is only ever drawn from rows the database has confirmed. Rows that are not ticked yet, unsaved notes and the rest timer live in `localStorage` (`liftiq:workout:<id>`, `liftiq:rest:<id>`) on that device only.
 - **Multi-row writes** are SQL functions in migration 07 (`start_workout`, `save_template`, `reorder_workout_exercises`), so they are saved completely or not at all. Set and template ids are made in the browser, so a retry cannot create a copy.
@@ -128,7 +143,6 @@ No migration is needed.
 - **Forgotten workouts**: finishing more than 3 hours after the last set ends the workout at that last set.
 - **RIR** is required for working sets (the Stage 5 coach rules need it) and optional for warm-ups.
 - **Offline**: queries and mutations now fail at once with a message instead of waiting silently (`networkMode: 'always'`).
-- **Stage 4, Today**: "Start Workout" opens the Workouts tab until the carousel shows real templates. Use `useTemplates`, `useStartWorkout` and `useActiveWorkout`. `services/workout_stats.py` is ready for the analytics routes.
 - **Plan guard rails** are in `services/nutrition_calc.py` (`plan_problem`). Besides the spec's three rules they check protein, fat and fiber. BMR and TDEE are never taken from the AI.
 - **Very heavy users**: grams per kg can add up to more than the calories, so protein and fat are each capped at 35% of calories.
 - **Plans and the AI limit**: a user who has used up the AI limit still gets a baseline plan instead of a 429. The AI gets 25 seconds in total; every other AI call gets 90.
@@ -139,11 +153,27 @@ No migration is needed.
 - **Meal estimate** returns items only, each with fiber. The app adds them up, because the user can edit them.
 - **AI schemas**: Gemini answers 400 to complex schemas (number bounds inside a long list: "too many states"), which looks like an outage. `provider_schema` therefore sends only the structure, with the limits as text, and Pydantic enforces them. Add new schemas to `AI_SCHEMAS` in `test_api.py`.
 - **Database errors** now become a clean 503 in one place (`core/errors.py`), so routes need no `try`.
-- **Stage 4, Today and reports**: use `useFoodDay`, `useFoodWeek`, `useActivePlan`, `sumNutrients` and `services/food_summary.py`. Saving a weigh-in should invalidate `['me', userId]`.
 - `common-foods.json` holds typical values written from general knowledge, not from a food database.
-- **Stage 4**: add `reportlab` and `matplotlib` to `requirements.txt`.
 - **Stage 6, security**: rotate the service-role key, the Gemini key and the database password, and move the project from the legacy `anon`/`service_role` keys to the new publishable/secret API keys. Update every environment afterwards.
 - **Pending AI logs**: a row left as `pending` means the server stopped mid-call. It still counts towards the limit.
+
+- **Server numbers** all live under the query key from `statsKey(userId)`. Every mutation that changes workouts, food, weight or the plan must invalidate it.
+- **Report cache**: finished periods are stored per user, period, start and time zone. Triggers from migration 09 delete a stored report when something in its period is edited. The current period is never stored.
+- **Report rules**: a workout belongs to the local day it started and counts once it has a set; warm-ups never count. The current period is compared with the whole previous one, so its deltas start low. Weight change needs two weigh-ins in the period.
+- **Two streaks**: Today and the header count the days in a row up to today, or up to yesterday if nothing is logged yet. A report shows the longest run inside its period. Any workout, food entry or weigh-in counts.
+- **Tonnage ring** is today's volume against the user's usual workout volume. Without earlier workouts it shows a dash.
+- **Water guide**: 35 ml per kg of body weight, labelled as a rule of thumb. Without a weigh-in there is no guide.
+- **Extra route**: `GET /analytics/exercises` fills the exercise selector of the 1RM tab.
+- **Stage 5, AI summary**: write it to `reports.ai_summary`. The reports page and the PDF show it when it is filled and hide it when it is empty. Rebuilding a report clears it. The current period has no stored row, so it has no place for a summary yet.
+- **Stage 5, coach**: the coach card on Today is neutral until there are suggestions. The demo account's overhead press stops improving from week 4, for the plateau rule.
+- **Stage 6**: `favicon.ico` is missing (404), and the main JavaScript file is above Vite's 500 kB warning.
+
+## How Stage 4 was checked
+
+- Migration 09 twice on a throwaway Postgres (PGlite), then all 236 backend tests: hand-calculated reports, empty periods, another user's data, the cache and its triggers, PDF routes and the seed script. Without a test database, 43 of them are skipped.
+- Demo data: the weekly report for 7-13 December 2026 equals a separate row-by-row calculation (4 workouts, 53 sets, 27,796.25 kg, 10 PRs, 2,411.8 kcal, 67% adherence). The PDFs were opened and read.
+- Chrome, with the real backend and a stand-in Supabase on that same Postgres: every page with the demo user and an empty user, weigh-ins, water, kg and lb, ticking sets, PDF download and an unreachable server. Widths 340, 400 and 1280 px.
+- **Not checked**: the live Supabase project and the real PostgREST.
 
 ## How Stage 3 was checked
 

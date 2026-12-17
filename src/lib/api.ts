@@ -54,8 +54,7 @@ async function toApiError(response: Response): Promise<ApiError> {
   );
 }
 
-/** Calls FastAPI as the signed-in user, e.g. api('/coach/chat', { method: 'POST', body }). */
-export async function api<T>(path: string, options: RequestOptions = {}): Promise<T> {
+async function request(path: string, options: RequestOptions): Promise<Response> {
   const { data } = await supabase.auth.getSession();
   if (!data.session) throw new ApiError(401, 'unauthorized', 'Please sign in again.');
 
@@ -68,6 +67,17 @@ export async function api<T>(path: string, options: RequestOptions = {}): Promis
     }
   }
   if (!response.ok) throw await toApiError(response);
+  return response;
+}
+
+/** Calls FastAPI as the signed-in user, e.g. api('/coach/chat', { method: 'POST', body }). */
+export async function api<T>(path: string, options: RequestOptions = {}): Promise<T> {
+  const response = await request(path, options);
   if (response.status === 204) return undefined as T;
   return (await response.json()) as T;
+}
+
+/** Downloads a file that needs the user's token, so it cannot be a plain link. */
+export async function apiBlob(path: string): Promise<Blob> {
+  return (await request(path, { timeoutMs: 60_000 })).blob();
 }

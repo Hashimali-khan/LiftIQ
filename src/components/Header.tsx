@@ -1,6 +1,7 @@
 import React from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { useProfile } from '../hooks/useProfile';
+import { useDashboard } from '../hooks/useStats';
 
 const TITLES: [prefix: string, title: string][] = [
   ['/today', 'Today'],
@@ -18,6 +19,7 @@ const TITLES: [prefix: string, title: string][] = [
 export const Header: React.FC = () => {
   const { pathname } = useLocation();
   const { displayName } = useProfile();
+  const streak = useDashboard().data?.streak_days;
   const title = TITLES.find(([prefix]) => pathname.startsWith(prefix))?.[1] ?? 'LiftIQ';
 
   return (
@@ -43,15 +45,14 @@ export const Header: React.FC = () => {
 
         {/* Right tools: streak, settings */}
         <div className="flex items-center gap-2.5">
-          {/* 14D Streak */}
-          <div className="flex items-center gap-1 bg-[#2a2a2c]/90 px-3 py-1 rounded-full shadow-[0_0_12px_rgba(249,115,22,0.25)] border border-[#f97316]/30">
-            <span className="material-symbols-outlined text-[#f97316] text-[18px]">
-              local_fire_department
-            </span>
-            <span className="font-['Space_Grotesk'] text-xs font-bold text-[#f97316] tracking-wider">
-              14D
-            </span>
-          </div>
+          {/* Hidden until it is known. Never a guess. */}
+          {streak !== undefined && (
+            <Link to="/today" aria-label={`Logging streak: ${streak} ${streak === 1 ? 'day' : 'days'}`}
+              className="flex items-center gap-1 bg-[#2a2a2c]/90 px-3 py-1 rounded-full shadow-[0_0_12px_rgba(249,115,22,0.25)] border border-[#f97316]/30">
+              <span aria-hidden className="material-symbols-outlined text-[#f97316] text-[18px]">local_fire_department</span>
+              <span className="font-['Space_Grotesk'] text-xs font-bold text-[#f97316] tracking-wider">{`${streak}D`}</span>
+            </Link>
+          )}
 
           <Link
             to="/settings"

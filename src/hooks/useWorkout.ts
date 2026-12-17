@@ -4,6 +4,7 @@ import {
   fetchWorkout, finishWorkout, logSet, removeWorkoutExercise, reorderWorkoutExercises, saveExerciseNotes, startWorkout,
 } from '../lib/workoutService';
 import type { LoggedSet, SetValues, Workout, WorkoutExercise } from '../types/workout';
+import { statsKey } from './useStats';
 import { useUserId } from './useUserId';
 
 const allKey = (userId: string) => ['workouts', userId] as const;
@@ -54,7 +55,10 @@ export function useStartWorkout() {
   return useMutation({
     mutationFn: ({ name, templateId }: { name: string; templateId: string | null }) => startWorkout(name, templateId),
     // Also after an error: the answer may have been lost, or a workout may already be open.
-    onSettled: () => void queryClient.invalidateQueries({ queryKey: allKey(userId) }),
+    onSettled: () => {
+      void queryClient.invalidateQueries({ queryKey: allKey(userId) });
+      void queryClient.invalidateQueries({ queryKey: statsKey(userId) });
+    },
   });
 }
 
@@ -80,8 +84,12 @@ function useWorkoutWrite<Input, Result>(
       queryClient.setQueryData<Workout | null>(queryKey, (workout) => workout && apply(workout, input, result));
       // Lists and pre-fill values load again the next time they are shown.
       await queryClient.invalidateQueries({ queryKey: allKey(userId), refetchType: 'none' });
+      await queryClient.invalidateQueries({ queryKey: statsKey(userId), refetchType: 'none' });
     },
-    onError: () => void queryClient.invalidateQueries({ queryKey }),
+    onError: () => {
+      void queryClient.invalidateQueries({ queryKey });
+      void queryClient.invalidateQueries({ queryKey: statsKey(userId), refetchType: 'none' });
+    },
   });
 }
 
@@ -178,6 +186,9 @@ export function useDeleteWorkout(workoutId: string) {
   return useMutation({
     mutationKey: ['workout-write', workoutId],
     mutationFn: () => deleteWorkout(userId, workoutId),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: allKey(userId), refetchType: 'none' }),
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: allKey(userId), refetchType: 'none' });
+      await queryClient.invalidateQueries({ queryKey: statsKey(userId), refetchType: 'none' });
+    },
   });
 }

@@ -6,6 +6,7 @@ from fastapi import APIRouter, Depends, Query, Request
 from app.core.auth import CurrentUser, get_current_user
 from app.core.db import Database, get_database
 from app.core.errors import AppError
+from app.core.local_date import TimeZone
 from app.prompts import load_prompt
 from app.schemas.food import FoodSummary, MealEstimate, MealRequest
 from app.services.food_summary import food_summary
@@ -28,7 +29,7 @@ async def estimate(body: MealRequest, request: Request, user: CurrentUser = Depe
 @router.get("/summary", response_model=FoodSummary)
 def summary(
     start: Annotated[date, Query(alias="from")], end: Annotated[date, Query(alias="to")],
-    tz: Annotated[str, Query(min_length=1, max_length=64, description="The user's IANA time zone")] = "UTC",
+    tz: TimeZone = "UTC",
     user: CurrentUser = Depends(get_current_user), database: Database = Depends(get_database),
 ):
     """Totals, target and status per day. Days without entries do not count towards adherence."""

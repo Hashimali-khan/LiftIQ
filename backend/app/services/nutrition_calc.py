@@ -149,7 +149,11 @@ def day_status(entries: int, calories: float, target: float | None) -> DayStatus
     return "under" if calories < target else "over"
 
 
+def share_percent(part: int, whole: int) -> int | None:
+    return round(100 * part / whole) if whole else None
+
+
 def adherence_percent(statuses: Iterable[DayStatus]) -> int | None:
     """Share of days on target. Days without entries or without a target cannot be judged."""
     judged = [s for s in statuses if s not in ("not_logged", "no_target")]
-    return round(100 * judged.count("on_target") / len(judged)) if judged else None
+    return share_percent(judged.count("on_target"), len(judged))

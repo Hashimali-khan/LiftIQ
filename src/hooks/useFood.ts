@@ -1,8 +1,9 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { AI_TIMEOUT_MS, api } from '../lib/api';
-import { addDaysISO } from '../lib/dates';
+import { addDaysISO, timeZone } from '../lib/dates';
 import { deleteFood, fetchFoodDay, fetchRecentFoods, saveFood, type NewFoodEntry } from '../lib/foodService';
 import type { FoodSummary, MealEstimate } from '../types/nutrition';
+import { statsKey } from './useStats';
 import { useUserId } from './useUserId';
 
 export function useFoodDay(day: string) {
@@ -20,19 +21,15 @@ export function useRecentFoods() {
 }
 
 /** Totals, targets and adherence of the 7 days up to and including `lastDay`. */
-export function useFoodWeek(lastDay: string) {
+export const useFoodWeek = (lastDay: string) => useFoodRange(addDaysISO(lastDay, -6), lastDay);
+
+/** The same for any range of at most 92 days, both ends included. */
+export function useFoodRange(from: string, to: string) {
   const userId = useUserId();
   return useQuery({
-    queryKey: ['food', userId, 'summary', lastDay],
+    queryKey: ['food', userId, 'summary', from, to],
     enabled: userId !== '',
-    queryFn: () => {
-      const params = new URLSearchParams({
-        from: addDaysISO(lastDay, -6),
-        to: lastDay,
-        tz: Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC',
-      });
-      return api<FoodSummary>(`/food/summary?${params}`);
-    },
+    queryFn: () => api<FoodSummary>(`/food/summary?${new URLSearchParams({ from, to, tz: timeZone() })}`),
   });
 }
 
@@ -42,7 +39,10 @@ function useFoodMutation<T>(mutationFn: (userId: string, input: T) => Promise<vo
   return useMutation({
     mutationFn: (input: T) => mutationFn(userId, input),
     // Also after an error: the change may have been saved although the answer was lost.
-    onSettled: () => void queryClient.invalidateQueries({ queryKey: ['food', userId] }),
+    onSettled: () => {
+      void queryClient.invalidateQueries({ queryKey: ['food', userId] });
+      void queryClient.invalidateQueries({ queryKey: statsKey(userId) });
+    },
   });
 }
 

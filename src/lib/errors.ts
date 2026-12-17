@@ -1,9 +1,9 @@
 const CODE_MESSAGES: Record<string, string> = {
   PGRST116: 'This no longer exists. It may have been deleted on another device.',
   P0002: 'This no longer exists. It may have been deleted on another device.',
-  PGRST202: 'The database is missing an update (migration 07).',
-  PGRST204: 'The database is missing an update (migration 07).',
-  '42703': 'The database is missing an update (migration 07).',
+  PGRST202: 'The database is missing an update (see docs/PROGRESS.md).',
+  PGRST204: 'The database is missing an update (see docs/PROGRESS.md).',
+  '42703': 'The database is missing an update (see docs/PROGRESS.md).',
   '42501': 'You do not have access to this.',
   '23514': 'One of the values is outside the allowed range.',
 };

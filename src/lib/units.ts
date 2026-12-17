@@ -23,6 +23,12 @@ export function formatWeight(kg: number, unit: WeightUnit, decimals = 1): string
   return `${fromKg(kg, unit, decimals).toLocaleString()} ${unit}`;
 }
 
+/** A difference, always with its sign: '+1.2 kg', '−0.5 kg', '0 kg'. */
+export function formatWeightChange(kg: number, unit: WeightUnit, decimals = 1): string {
+  const value = fromKg(kg, unit, decimals);
+  return `${value > 0 ? '+' : value < 0 ? '−' : ''}${Math.abs(value).toLocaleString()} ${unit}`;
+}
+
 /** Most decimals worth showing in an input. Plates come in 1.25 kg steps, so kg needs two. */
 export const inputDecimals = (unit: WeightUnit) => (unit === 'kg' ? 2 : 1);
 

@@ -3,6 +3,7 @@ import { api } from '../lib/api';
 import type { Goal } from '../lib/profileSchema';
 import type { NutritionPlan, PlanPreview } from '../types/nutrition';
 import { useDebounced } from './useDebounced';
+import { statsKey } from './useStats';
 import { useUserId } from './useUserId';
 
 /** The server stops waiting for the AI after 25 s and saves the calculated plan. */
@@ -57,7 +58,7 @@ function usePlanMutation<T>(mutationFn: (input: T) => Promise<NutritionPlan>) {
     onSuccess: (plan) => queryClient.setQueryData([...plansKey(userId), 'active'], plan),
     // The targets appear in the food summary, and the server copies the goal to the profile.
     onSettled: () => {
-      for (const queryKey of [plansKey(userId), ['food', userId, 'summary'], ['profile', userId], ['me', userId]]) {
+      for (const queryKey of [plansKey(userId), ['food', userId, 'summary'], ['profile', userId], ['me', userId], statsKey(userId)]) {
         void queryClient.invalidateQueries({ queryKey });
       }
     },

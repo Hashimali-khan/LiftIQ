@@ -1,15 +1,13 @@
 from datetime import date
 
 from sqlalchemy import text
-from sqlalchemy.exc import DBAPIError
 
 from app.core.auth import CurrentUser
 from app.core.db import Database
-from app.core.errors import AppError
+from app.core.local_date import time_zone_errors
 from app.schemas.food import DaySummary, DayTargets, FoodSummary
 from app.services.nutrition_calc import adherence_percent, day_status
 
-INVALID_PARAMETER = "22023"
 NUTRIENTS = ("calories", "protein_g", "carbs_g", "fat_g", "fiber_g")
 
 # The plan of a day is the last one activated on or before it, in the user's time zone.
@@ -43,13 +41,8 @@ SUMMARY = text("""
 
 
 def food_summary(database: Database, user: CurrentUser, start: date, end: date, tz: str) -> FoodSummary:
-    try:
-        with database.user_session(user) as session:
-            rows = session.execute(SUMMARY, {"me": user.id, "start": start, "end": end, "tz": tz}).mappings().all()
-    except DBAPIError as exc:
-        if getattr(exc.orig, "sqlstate", None) == INVALID_PARAMETER:
-            raise AppError("invalid_request", "Unknown time zone.", 422) from None
-        raise
+    with time_zone_errors(), database.user_session(user) as session:
+        rows = session.execute(SUMMARY, {"me": user.id, "start": start, "end": end, "tz": tz}).mappings().all()
     days = []
     for row in rows:
         target = DayTargets(**row["target"]) if row["target"] else None

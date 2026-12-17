@@ -1,14 +1,3 @@
-export interface WeightRecord {
-  date: string;
-  dayLabel: string;
-  dayNumber: string;
-  weightKg: number;
-  deltaKg: number;
-  rollingAvg7dKg: number;
-  tag: string;
-  standardConditions: boolean;
-}
-
 export interface CoachChatMessage {
   id: string;
   sender: 'ai' | 'user';

@@ -42,6 +42,14 @@ export function formatDay(iso: string): string {
   });
 }
 
+/** '2026-12-18' -> '18 Dec' in the user's language. */
+export function formatShortDay(iso: string): string {
+  return fromLocalISO(iso).toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
+}
+
+/** The name the server needs to find the user's local days, e.g. 'Asia/Karachi'. */
+export const timeZone = (): string => Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
+
 /** 65 -> '1 h 5 min' */
 export function formatMinutes(minutes: number): string {
   const hours = Math.floor(minutes / 60);

@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { ExerciseForm } from '../lib/exerciseSchema';
 import { deleteExercise, fetchExercises, fetchFavourites, saveExercise, setArchived, setFavourite } from '../lib/exerciseService';
+import { statsKey } from './useStats';
 import { useUserId } from './useUserId';
 
 const listKey = (userId: string) => ['exercises', userId, 'list'] as const;
@@ -31,7 +32,7 @@ export function useSetFavourite() {
   });
 }
 
-/** Names appear in workouts and templates too, so those are refreshed as well. */
+/** Names and muscle groups appear in workouts, templates and statistics too, so those are refreshed as well. */
 function useRefreshExercises() {
   const userId = useUserId();
   const queryClient = useQueryClient();
@@ -39,6 +40,7 @@ function useRefreshExercises() {
     queryClient.invalidateQueries({ queryKey: listKey(userId) }),
     queryClient.invalidateQueries({ queryKey: ['workouts', userId] }),
     queryClient.invalidateQueries({ queryKey: ['templates', userId] }),
+    queryClient.invalidateQueries({ queryKey: statsKey(userId) }),
   ]);
 }
 

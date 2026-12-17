@@ -1,7 +1,6 @@
 """Draws a report as a PDF: ReportLab for the page, matplotlib for the charts. Calculates nothing."""
 from collections.abc import Callable, Sequence
 from io import BytesIO
-from math import floor
 from pathlib import Path
 from threading import Lock
 from xml.sax.saxutils import escape
@@ -17,8 +16,8 @@ from reportlab.pdfbase.ttfonts import TTFont
 from reportlab.platypus import Image, KeepTogether, Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
 
 from app.schemas.reports import Report, Totals
+from app.services.units import DASH, Units, number
 
-LB_PER_KG = 2.2046226218
 BAR, LINE = "#e8650c", "#16a2c0"
 INK, MUTED, GRID = "#1c1b1d", "#6b6462", "#e3dfdd"
 
@@ -33,23 +32,7 @@ HEADING = ParagraphStyle("heading", fontName="Body-Bold", fontSize=11, leading=1
 BODY = ParagraphStyle("body", fontName="Body", fontSize=9, leading=13, textColor=INK)
 NOTE = ParagraphStyle("note", parent=BODY, fontSize=8, leading=11, textColor=MUTED)
 
-DASH = "–"
 drawing = Lock()  # matplotlib is not thread-safe, and FastAPI runs these routes in threads
-
-
-class Units:
-    """Weights are stored in kg and shown in the reader's unit."""
-
-    def __init__(self, unit: str):
-        self.unit, self.factor = unit, LB_PER_KG if unit == "lb" else 1
-
-    def value(self, kg: float) -> float:
-        return kg * self.factor
-
-    def text(self, kg: float | None, decimals: int = 1, sign: bool = False) -> str:
-        if kg is None:
-            return DASH
-        return f"{number(self.value(kg), '', sign, decimals)} {self.unit}"
 
 
 def day_text(day) -> str:
@@ -62,14 +45,6 @@ def part_label(part: Totals, weekly: bool) -> str:
     if part.start == part.end:
         return day_text(part.start)
     return f"{part.start.day}–{day_text(part.end)}"
-
-
-def number(value: float | None, suffix: str = "", sign: bool = False, decimals: int = 0) -> str:
-    if value is None:
-        return DASH
-    # Halves go up, as in Math.round, so that the PDF and the app show the same number.
-    value = floor(value * 10**decimals + 0.5) / 10**decimals or 0  # no "-0"
-    return f"{value:{'+' if sign and value else ''},.{decimals}f}{suffix}"
 
 
 def stat_rows(report: Report, units: Units) -> list[list[str]]:
@@ -193,7 +168,11 @@ def render_pdf(report: Report, name: str, unit: str) -> bytes:
     if not report.complete:
         story.append(Paragraph(f"This {report.period} is not over yet, and it is compared with a complete one.", NOTE))
     if report.ai_summary:
-        story.append(section("Summary", Paragraph(escape(report.ai_summary).replace("\n", "<br/>"), BODY)))
+        summary = report.ai_summary
+        story.append(section("Summary", Paragraph(escape(summary.summary), BODY)))
+        for heading_text, lines in (("Wins", summary.wins), ("Focus areas", summary.focus_areas)):
+            if lines:
+                story.append(section(heading_text, *(Paragraph(f"• {escape(line)}", BODY) for line in lines)))
     story += [Spacer(1, 6), data_table(
         [["", f"This {report.period}", f"{report.period.capitalize()} before", "Change"], *stat_rows(report, units)],
         [67 * mm, 32 * mm, 32 * mm, 38 * mm])]

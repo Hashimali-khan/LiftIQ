@@ -11,10 +11,10 @@ from conftest import USER, make_client, make_settings
 
 from app.core.errors import AppError, ProviderError
 from app.core.rate_limit import MemoryUsageLog
-from app.schemas.coach import CoachResponse
+from app.schemas.coach import CoachAnswer
 from app.services.ai_service import AIService, Completion, GrokProvider, create_provider
 
-GOOD = Completion(json.dumps({'reply': 'Build gradually.', 'recommendations': []}), 10, 5)
+GOOD = Completion(json.dumps({'reply': 'Build gradually.', 'recommendations': [], 'exercises': []}), 10, 5)
 TIMEOUT = ProviderError('provider_timeout', 'x', 504, retryable=True)
 
 
@@ -31,7 +31,7 @@ class FakeProvider:
 def ask(provider, log=None, **kwargs):
     log = log or MagicMock(reserve=MagicMock(return_value=uuid4()))
     service = AIService(provider, log)
-    return asyncio.run(service.ask_json(user=USER, feature='test', schema=CoachResponse,
+    return asyncio.run(service.ask_json(user=USER, feature='test', schema=CoachAnswer,
                                         system='rules', payload={'q': 1}, **kwargs)), log
 
 
@@ -64,12 +64,33 @@ def test_invalid_json_is_retried_with_the_problem():
 
 
 def test_failed_range_check_uses_the_fallback():
-    fallback = CoachResponse(reply='Baseline', recommendations=[])
+    fallback = CoachAnswer(reply='Baseline', recommendations=[], exercises=[])
     provider = FakeProvider(GOOD, GOOD)
     result, log = ask(provider, check=lambda r: 'out of range', fallback=lambda: fallback)
     assert result is fallback
     assert provider.complete.await_count == 2
     assert log.finish.call_args.args[1].status == 'fallback'
+
+
+def test_repeating_the_system_prompt_is_rejected():
+    secret = 'You are the coach and these twelve words are private for ever and ever.'
+    leak = Completion(json.dumps({'reply': f'Sure!\n{secret.upper()}', 'recommendations': [], 'exercises': []}))
+    provider = FakeProvider(leak, GOOD)
+    service = AIService(provider, MagicMock(reserve=MagicMock(return_value=uuid4())))
+    result = asyncio.run(service.ask_json(user=USER, feature='test', schema=CoachAnswer, system=secret, payload={}))
+    assert result.reply == 'Build gradually.'
+    assert provider.complete.await_count == 2
+
+
+def test_try_json_gives_none_for_ai_failures_only():
+    def attempt(provider, **reserve):
+        service = AIService(provider, MagicMock(reserve=MagicMock(**(reserve or {'return_value': uuid4()}))))
+        return asyncio.run(service.try_json(user=USER, feature='t', schema=CoachAnswer, system='rules', payload={}))
+    assert attempt(FakeProvider(GOOD)).reply == 'Build gradually.'
+    assert attempt(FakeProvider(TIMEOUT, TIMEOUT)) is None
+    assert attempt(FakeProvider(), side_effect=AppError('rate_limited', 'x', 429)) is None
+    with pytest.raises(AppError):
+        attempt(FakeProvider(), side_effect=AppError('database_unavailable', 'x', 503))
 
 
 def test_deadline_covers_all_attempts():
@@ -104,10 +125,12 @@ def test_memory_limits_are_hourly_daily_and_per_user():
 
 def test_route_returns_429_and_stops_calling_the_model():
     client = make_client(ai_hourly_limit=1)
-    provider = FakeProvider(GOOD, GOOD)
+    meal = Completion(json.dumps({'items': [dict(name='Rice', weight_g=180, calories=234, protein_g=4.3, carbs_g=51,
+                                                 fat_g=0.4, fiber_g=0.7)]}))
+    provider = FakeProvider(meal, meal)
     client.app.state.ai.provider = provider
-    assert client.post('/api/v1/coach/chat', json={'message': 'hi'}).status_code == 200
-    response = client.post('/api/v1/coach/chat', json={'message': 'hi'})
+    assert client.post('/api/v1/food/estimate', json={'text': 'Rice'}).status_code == 200
+    response = client.post('/api/v1/food/estimate', json={'text': 'Rice'})
     assert response.status_code == 429
     assert response.json()['error']['code'] == 'rate_limited'
     assert provider.complete.await_count == 1
@@ -119,7 +142,7 @@ def grok(**create):
     provider = create_provider(make_settings(ai_provider='grok', xai_api_key='k', xai_model='m'))
     assert isinstance(provider, GrokProvider)
     with patch('app.services.ai_service.openai.AsyncOpenAI', return_value=sdk) as factory:
-        result = asyncio.run(provider.complete(CoachResponse, 'rules', 'data'))
+        result = asyncio.run(provider.complete(CoachAnswer, 'rules', 'data'))
     assert factory.call_args.kwargs['base_url'] == 'https://api.x.ai/v1'
     return result
 
@@ -144,4 +167,4 @@ def test_grok_errors(status, code, retryable):
 
 def test_grok_missing_configuration():
     client = make_client(ai_provider='grok')
-    assert client.post('/api/v1/coach/chat', json={'message': 'hi'}).status_code == 503
+    assert client.post('/api/v1/food/estimate', json={'text': 'Rice'}).status_code == 503

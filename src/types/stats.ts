@@ -113,6 +113,12 @@ export interface Totals {
 
 export type Period = 'week' | 'month';
 
+export interface ReportSummary {
+  summary: string;
+  wins: string[];
+  focus_areas: string[];
+}
+
 /** GET /reports/weekly and /reports/monthly */
 export interface Report {
   id: string | null;
@@ -128,5 +134,6 @@ export interface Report {
     parts: Totals[];
     muscles: MuscleVolume[];
   };
-  ai_summary: string | null;
+  /** Written by the AI for finished periods. Null until then. */
+  ai_summary: ReportSummary | null;
 }

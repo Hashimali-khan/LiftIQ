@@ -44,10 +44,12 @@ ROUTINES = {
     3: ("Legs A", [("Barbell Back Squat", 4, 90, 2.5, 6), ("Barbell Romanian Deadlift (RDL)", 3, 80, 2.5, 8),
                    ("Leg Press (45-degree)", 3, 140, 5, 10), ("Standing Calf Raise", 3, 60, 1.25, 12)]),
     5: ("Upper B", [("Incline Dumbbell Press", 4, 24, 0.5, 10), ("Seated Cable Row", 4, 55, 1.25, 10),
-                    ("Standing Dumbbell Lateral Raise", 3, 10, 0.25, 12), ("EZ-Bar Curl", 3, 25, 0.5, 10)]),
+                    ("Standing Dumbbell Lateral Raise", 3, 10, 0.5, 12), ("EZ-Bar Curl", 3, 25, 0.5, 10)]),
 }
 # The overhead press stops improving here, so the demo has a real plateau to show.
 PLATEAU = ("Overhead Barbell Press (OHP)", 3)
+# Every set reaches the top of the rep range with reps in reserve, so the coach suggests more weight.
+EASY = "Cable Triceps Rope Pushdown"
 
 # name, kcal, protein, carbs, fat, fiber
 MENU = {
@@ -176,7 +178,10 @@ def seed_workouts(session: Session, user_id: UUID, first: date, today: date, rng
             for number in range(sets):
                 # Reps drop a little on the last sets. The plateau repeats the same sets every week.
                 drop = number // 2 if stuck else max(0, number - 1 - rng.randint(0, 1))
-                plan.append((weight, reps - drop, 1 if number == sets - 1 else 2, False))
+                if exercise == EASY:
+                    plan.append((weight, reps, 2, False))
+                else:
+                    plan.append((weight, reps - drop, 1 if number == sets - 1 else 2, False))
             for number, (kg, done, rir, warmup) in enumerate(plan, start=1):
                 clock += timedelta(seconds=rng.randint(130, 200))
                 e1rm = round(kg * (1 + done / 30), 2)

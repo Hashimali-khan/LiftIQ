@@ -2,17 +2,18 @@ from datetime import date
 from typing import Annotated
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Query, Response
+from fastapi import APIRouter, Depends, Query, Request, Response
 from sqlalchemy import text
 
 from app.core.auth import CurrentUser, get_current_user
 from app.core.db import Database, get_database
 from app.core.errors import AppError
 from app.core.local_date import TimeZone
-from app.schemas.reports import Dashboard, Report
+from app.schemas.reports import Dashboard, Report, ReportSummary
 from app.services.dashboard import build_dashboard
 from app.services.pdf_report import render_pdf
 from app.services.report_builder import get_report, get_stored_report
+from app.services.report_summary import summarize
 
 router = APIRouter(prefix="/reports", tags=["reports"])
 User = Annotated[CurrentUser, Depends(get_current_user)]
@@ -68,3 +69,10 @@ def monthly_pdf(user: User, database: Db, month: Month = None, tz: TimeZone = "U
 @router.get("/{report_id}/pdf")
 def stored_pdf(report_id: UUID, user: User, database: Db):
     return pdf(database, user, get_stored_report(database, user, report_id))
+
+
+@router.post("/{report_id}/summary", response_model=ReportSummary | None)
+async def summary(report_id: UUID, request: Request, user: User, database: Db):
+    """The AI summary of a finished report, written and stored the first time. Null if the AI is unavailable
+    or nothing was logged. A separate call, so the numbers never wait for the AI."""
+    return await summarize(database, request.app.state.ai, user, report_id)

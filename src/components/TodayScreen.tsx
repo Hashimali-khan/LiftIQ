@@ -1,9 +1,11 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
+import { usePlateaus, useSuggestions } from '../hooks/useCoach';
 import { useFoodDay } from '../hooks/useFood';
 import { useActivePlan } from '../hooks/usePlan';
 import { useProfile } from '../hooks/useProfile';
 import { useDashboard } from '../hooks/useStats';
+import { formatTarget, plateauTitle } from '../lib/coach';
 import { formatDay, formatMinutes, localDateISO } from '../lib/dates';
 import { sumNutrients } from '../lib/nutrition';
 import { dayStatus, fuelRing, greeting, sessionRing, tonnageRing } from '../lib/today';
@@ -77,16 +79,34 @@ export const TodayScreen: React.FC = () => {
       <WaterCard day={today} weightKg={board?.latest_weight?.weight_kg ?? null} />
       {food.data && <MacroCard totals={sumNutrients(food.data)} targets={plan.data ?? null} />}
 
-      <Link to="/coach" className={`${cardClass} relative overflow-hidden p-4 sm:p-5 flex items-center justify-between gap-3 group hover:border-primary-container/50 transition-colors`}>
-        <span aria-hidden className="absolute inset-0 bg-cover bg-center opacity-30" style={{ backgroundImage: `url('${COACH_PHOTO}')` }} />
-        <span aria-hidden className="absolute inset-0 bg-gradient-to-r from-surface-container-low via-surface-container-low/85 to-transparent" />
-        <span className="relative">
-          <span className="block font-headline text-base font-bold">Ask your coach</span>
-          <span className="block text-xs text-on-surface-variant mt-0.5">Questions about training, food or recovery? Start a chat.</span>
-        </span>
-        <Icon name="arrow_forward" className="relative text-[20px] text-primary-container" />
-      </Link>
+      <CoachCard unit={unit} />
     </div>
+  );
+};
+
+/** The first stalled lift or weight, else the top suggestion, else an invitation to ask. */
+const CoachCard: React.FC<{ unit: WeightUnit }> = ({ unit }) => {
+  const alert = usePlateaus().data?.[0];
+  const suggestion = useSuggestions().data?.[0];
+  const card = alert
+    ? { to: '/coach?tab=plateau', label: 'Plateau alert', title: plateauTitle(alert), text: alert.advice }
+    : suggestion
+      ? {
+          to: '/coach?tab=overload', label: 'Next workout',
+          title: `${suggestion.lift.exercise_name}: ${formatTarget(suggestion, unit)}`, text: suggestion.reason,
+        }
+      : { to: '/coach', label: 'Vortex AI', title: 'Ask your coach', text: 'Questions about training, food or recovery? Start a chat.' };
+  return (
+    <Link to={card.to} className={`${cardClass} relative overflow-hidden p-4 sm:p-5 flex items-center justify-between gap-3 group hover:border-primary-container/50 transition-colors`}>
+      <span aria-hidden className="absolute inset-0 bg-cover bg-center opacity-30" style={{ backgroundImage: `url('${COACH_PHOTO}')` }} />
+      <span aria-hidden className="absolute inset-0 bg-gradient-to-r from-surface-container-low via-surface-container-low/85 to-transparent" />
+      <span className="relative min-w-0">
+        <span className={`block font-headline text-[10px] font-bold uppercase tracking-wider ${alert ? 'text-error' : 'text-secondary'}`}>{card.label}</span>
+        <span className="block font-headline text-base font-bold break-words">{card.title}</span>
+        <span className="block text-xs text-on-surface-variant mt-0.5 break-words">{card.text}</span>
+      </span>
+      <Icon name="arrow_forward" className="relative text-[20px] text-primary-container" />
+    </Link>
   );
 };
 

@@ -8,7 +8,7 @@ import { TimeChart } from '../components/charts/TimeChart';
 import { Notice } from '../components/form';
 import { cardClass, Chip, Empty, Icon, iconButton, LoadError, Loading, mainButton, pageClass } from '../components/ui';
 import { useProfile } from '../hooks/useProfile';
-import { useDownloadReport, useReport } from '../hooks/useStats';
+import { useDownloadReport, useReport, useReportSummary } from '../hooks/useStats';
 import { addDaysISO, isLocalISO, localDateISO } from '../lib/dates';
 import { errorMessage } from '../lib/errors';
 import { partLabel, partTitle, periodTitle, reportStats } from '../lib/report';
@@ -75,6 +75,35 @@ export const ReportsPage: React.FC = () => {
   );
 };
 
+/** Hidden when there is no summary. Plain text only: it comes from the AI. */
+const SummaryCard: React.FC<{ report: Report }> = ({ report }) => {
+  const { summary, writing } = useReportSummary(report);
+  if (!summary) return writing ? <p role="status" className="text-center text-xs text-outline">Writing your summary…</p> : null;
+  const lists = [
+    { title: 'Wins', icon: 'emoji_events', lines: summary.wins },
+    { title: 'Focus areas', icon: 'target', lines: summary.focus_areas },
+  ].filter(({ lines }) => lines.length > 0);
+  return (
+    <section className={`${cardClass} p-4 sm:p-5 space-y-4`}>
+      <h2 className="font-headline text-base font-bold flex items-center gap-2"><Icon name="auto_awesome" className="text-[18px] text-secondary" /> Summary</h2>
+      <p className="text-sm text-on-surface-variant break-words">{summary.summary}</p>
+      {lists.length > 0 && (
+        <div className="grid sm:grid-cols-2 gap-4">
+          {lists.map(({ title, icon, lines }) => (
+            <div key={title}>
+              <h3 className="font-headline text-sm font-bold flex items-center gap-1.5"><Icon name={icon} className="text-[16px] text-primary-container" /> {title}</h3>
+              <ul className="mt-1.5 space-y-1.5 list-disc pl-5 text-sm text-on-surface-variant">
+                {lines.map((line) => <li key={line} className="break-words">{line}</li>)}
+              </ul>
+            </div>
+          ))}
+        </div>
+      )}
+      <p className="text-xs text-outline">Written by AI from the numbers below.</p>
+    </section>
+  );
+};
+
 const ReportBody: React.FC<{ report: Report; unit: WeightUnit }> = ({ report, unit }) => {
   const { current, previous, parts, muscles, volume_change_percent } = report.metrics;
   if (current.sessions + current.logged_food_days + current.weigh_ins === 0) {
@@ -90,13 +119,7 @@ const ReportBody: React.FC<{ report: Report; unit: WeightUnit }> = ({ report, un
 
   return (
     <>
-      {/* Written in Stage 5. Plain text only: it comes from the AI. */}
-      {report.ai_summary && (
-        <section className={`${cardClass} p-4 sm:p-5 space-y-2`}>
-          <h2 className="font-headline text-base font-bold flex items-center gap-2"><Icon name="auto_awesome" className="text-[18px] text-secondary" /> Summary</h2>
-          <p className="text-sm text-on-surface-variant whitespace-pre-line break-words">{report.ai_summary}</p>
-        </section>
-      )}
+      <SummaryCard report={report} />
 
       <dl className="grid grid-cols-2 lg:grid-cols-4 gap-2.5">
         {reportStats(current, previous, volume_change_percent, unit).map(({ label, icon, value, delta, note }) => (

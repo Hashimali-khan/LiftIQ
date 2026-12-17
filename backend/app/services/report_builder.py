@@ -20,7 +20,7 @@ from app.core.auth import CurrentUser
 from app.core.db import Database
 from app.core.errors import AppError
 from app.core.local_date import local_today
-from app.schemas.reports import MuscleVolume, Period, Report, ReportMetrics, Totals
+from app.schemas.reports import MuscleVolume, Period, Report, ReportMetrics, ReportSummary, Totals
 from app.services.nutrition_calc import TOLERANCE, share_percent
 
 EARLIEST = date(2000, 1, 1)
@@ -187,6 +187,13 @@ STORE = text("""
 BY_ID = text("SELECT period, period_start, tz FROM public.reports WHERE id = :id AND user_id = :me")
 
 
+def stored_summary(text: str | None) -> ReportSummary | None:
+    try:
+        return ReportSummary.model_validate_json(text) if text else None
+    except ValidationError:
+        return None
+
+
 def get_report(database: Database, user: CurrentUser, period: Period, day: date | None, tz: str) -> Report:
     """The report of the period that contains `day` (default: today).
 
@@ -203,7 +210,7 @@ def get_report(database: Database, user: CurrentUser, period: Period, day: date 
         key = {"me": user.id, "period": period, "start": bucket.start, "tz": tz}
         if base["complete"] and (row := session.execute(CACHED, key).one_or_none()):
             try:
-                return Report(**base, id=row.id, metrics=row.metrics, ai_summary=row.ai_summary)
+                return Report(**base, id=row.id, metrics=row.metrics, ai_summary=stored_summary(row.ai_summary))
             except ValidationError:
                 pass  # stored by an older version of the app: build it again
         metrics = build_report(session, user, period, bucket.start, tz)

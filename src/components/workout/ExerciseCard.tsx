@@ -1,8 +1,10 @@
 import React, { useState } from 'react';
 import { useProfile } from '../../hooks/useProfile';
 import { useLastSets, useRemoveExercise } from '../../hooks/useWorkout';
+import { formatTarget } from '../../lib/coach';
 import { formatDay } from '../../lib/dates';
 import { blankDrafts, buildRows, type DraftSet, type SetRow } from '../../lib/setRows';
+import type { Suggestion } from '../../types/coach';
 import { vocabLabel } from '../../types/vocab';
 import type { WorkoutExercise } from '../../types/workout';
 import { cardClass, ConfirmDialog, Icon, iconButton, LoadError, plainButton } from '../ui';
@@ -27,11 +29,13 @@ interface ExerciseCardProps {
   onMoveEarlier?: () => void;
   onMoveLater?: () => void;
   busy: boolean;
+  /** Undefined if there is no earlier workout to base it on, or it could not be loaded. */
+  suggestion?: Suggestion;
 }
 
 export const ExerciseCard: React.FC<ExerciseCardProps> = ({
   workoutId, exercise, drafts, onDrafts, notesDraft, onNotesDraft, saving, problems, onEdited, onTick, onUntick,
-  onMoveEarlier, onMoveLater, busy,
+  onMoveEarlier, onMoveLater, busy, suggestion,
 }) => {
   const { unit } = useProfile();
   const last = useLastSets(exercise.exercise_id);
@@ -74,6 +78,13 @@ export const ExerciseCard: React.FC<ExerciseCardProps> = ({
         </p>
       ) : (
         <p className="text-xs text-outline">No earlier sets of this exercise.</p>
+      )}
+
+      {suggestion && (
+        <div className="rounded-xl bg-secondary/10 border border-secondary/30 px-3 py-2">
+          <p className="text-sm font-bold text-secondary">{`Suggested: ${formatTarget(suggestion, unit)}`}</p>
+          <p className="text-xs text-on-surface-variant break-words">{suggestion.reason}</p>
+        </div>
       )}
 
       <div>

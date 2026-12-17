@@ -9,7 +9,7 @@ Source of truth for scope: [LIFTIQ_COMPLETION_SPEC.md](./LIFTIQ_COMPLETION_SPEC.
 - [x] **Stage 2**: Exercise library and workout tracking (tested against a stand-in Supabase; **migration 07 is not applied to the live project yet**)
 - [x] **Stage 3**: Nutrition planner and food logging (tested with mocked AI and a throwaway database; **migration 08 is not applied to the live project yet**)
 - [x] **Stage 4**: Weight, Today, analytics, reports and PDF (tested against a stand-in Supabase; **migration 09 is not applied to the live project yet**)
-- [ ] **Stage 5**: AI coach and insights
+- [x] **Stage 5**: AI coach and insights (tested with mocked AI and a stand-in Supabase; **migration 10 is not applied to the live project yet**)
 - [ ] **Stage 6**: Hardening, deployment, docs
 - [ ] **Stage 7**: Final verification
 
@@ -93,6 +93,23 @@ No migration is needed.
 6. Correct a set in that past week and reload the report: it changes too.
 7. Today: start a template, tick two sets, go back. Session, Tonnage and Sets today move. Add water, reload, undo it.
 
+## Manual steps after Stage 5
+
+- [ ] **Apply migration 10** (`supabase/migrations/20261218001000_coach_notes.sql`), after 07, 08 and 09: paste it into the Supabase SQL editor and run it once. Until then suggestions and plateaus say "The database is missing an update". It deletes nothing and is safe to run again.
+- [ ] Restart the backend.
+- [ ] Optional: run `seed_demo_user.py --confirm` again (see Stage 4). The demo data now has one lift that is ready for more weight.
+
+### Test by hand
+
+1. Today: the coach card shows "Overhead Barbell Press (OHP) has stalled" for the demo user and opens the Plateau tab. The badge on that tab says 1.
+2. Coach -> Overload: the rope pushdown is ready for more weight (2.5 kg more, 8 reps). The other lifts get one more rep or a repeat. The AI texts replace the rule texts after a few seconds.
+3. Start Push A: "Suggested: ..." is under each exercise. Compare it with "Last time".
+4. Chat: ask "How is my training going?" and compare the numbers in the answer with Today, Nutrition and Analytics. Ask for its instructions: it must refuse.
+5. Weekly: choose days and equipment, build a week, save one day and start it from Workouts.
+6. Reports: open last week and wait for the summary. Compare its numbers with the tiles, then download the PDF.
+7. Empty `GEMINI_API_KEY`, restart: suggestions and plateaus still work with the rule's own texts, reports have no summary, and chat and weekly plan show an error. Put the key back.
+8. Look at `ai_logs`. If `overload_reason`, `plateau_advice` or `report_summary` often has the status `invalid_provider_response`, the model uses numbers of its own and its text was refused.
+
 ## Broken (spec A2)
 
 - [x] Default template sets fail to save while the UI says "Session Recorded!"; errors swallowed in `workoutService.ts` (Stage 2; needs migration 07)
@@ -108,7 +125,7 @@ No migration is needed.
 
 - [x] Today, hydration, header "14D" streak (Stage 4)
 - [x] Analytics chart, stat cards and coach feedback (Stage 4)
-- [ ] Coach plateau/overload tabs and telemetry cards (Stage 5)
+- [x] Coach plateau/overload tabs and telemetry cards (Stage 5; needs migration 10)
 - [x] Desktop dashboard (removed in Stage 0, replaced by the sidebar)
 - [x] Profile modal values (removed in Stage 0; `/settings` shows real values)
 
@@ -118,7 +135,7 @@ No migration is needed.
 - [x] Custom exercises, favourites, templates, workout and exercise history (Stage 2)
 - [x] Nutrition planner, manual food entry/editing, past days (Stage 3)
 - [x] Real analytics, reports and PDF (Stage 4; needs migration 09)
-- [ ] Data-grounded coach, overload/plateau rules, weekly AI plan (Stage 5)
+- [x] Data-grounded coach, overload/plateau rules, weekly AI plan (Stage 5; needs migration 10)
 - [x] Rate limits, `ai_logs`, root `.env.example`, CI (Stage 0)
 - [ ] Deployment config (Stage 6)
 
@@ -164,14 +181,30 @@ No migration is needed.
 - **Tonnage ring** is today's volume against the user's usual workout volume. Without earlier workouts it shows a dash.
 - **Water guide**: 35 ml per kg of body weight, labelled as a rule of thumb. Without a weigh-in there is no guide.
 - **Extra route**: `GET /analytics/exercises` fills the exercise selector of the 1RM tab.
-- **Stage 5, AI summary**: write it to `reports.ai_summary`. The reports page and the PDF show it when it is filled and hide it when it is empty. Rebuilding a report clears it. The current period has no stored row, so it has no place for a summary yet.
-- **Stage 5, coach**: the coach card on Today is neutral until there are suggestions. The demo account's overhead press stops improving from week 4, for the plateau rule.
+- **AI report summary**: `POST /reports/{id}/summary` writes it once and stores it as JSON text in `reports.ai_summary`. It is a separate call, so the numbers never wait for the AI. The page asks for it about a second after a finished report is shown. A PDF contains it once it is stored. The current period has no summary. It keeps the weight unit it was written in.
+- **Coach rules**: thresholds are in `coach_config.py`, decisions in `services/coach_rules.py`. The AI never changes a target; it only writes the sentence next to it.
+- **Suggestions** use the last finished workout. If one plate step is more than 10% of the weight, the coach adds a rep instead. After more than 28 days without the exercise it repeats the last workout.
+- **Strength plateau** looks at the latest workouts that are at least 4 and also span 3 weeks, within the last 8 weeks. Bodyweight lifts and sets above 12 reps have no estimated 1RM, so they are never flagged.
+- **Weight plateau** needs 4 weigh-ins, one of them in the last week, and is not reported once the goal weight is reached.
+- **`explain=false`** on `/coach/suggestions` and `/coach/plateaus` never asks the AI. Today, the live logger and the tab badge use it, so only the Coach tabs spend AI requests on notes.
+- **Coach notes** are stored in `coach_notes` per exercise and day with a hash of the facts. Other facts need a new note. After an AI failure it tries again an hour later.
+- **Number check** (`services/fact_check.py`): a note or summary with a number that is not in its data is refused. The chat is not checked like this, because general advice contains numbers of its own.
+- **Prompt leaks**: every AI answer that repeats 10 words in a row from its own system prompt is refused, for all features.
+- **AI limit**: notes, summaries, chat, meals and plans share the 10 requests per hour. Raise `AI_HOURLY_LIMIT` for a demo.
+- **Chat and weekly plan** stay in memory until the page is reloaded or the user signs out. Nothing is saved except the days the user saves as routines.
 - **Stage 6**: `favicon.ico` is missing (404), and the main JavaScript file is above Vite's 500 kB warning.
+
+## How Stage 5 was checked
+
+- Migration 10 twice on a throwaway Postgres (PGlite), then all 328 backend tests: the rules with hand-made histories, every coach route with six kinds of AI failure, an exercise name that gives orders, invented numbers, the cache, other users, report summaries and the demo user. Without a test database, 63 of them are skipped.
+- The demo data gives exactly one plateau and one weight increase on every weekday it could be created.
+- Chrome, with the real backend, a stand-in Supabase and a mocked AI: Today, all four Coach tabs, saving a planned day, the live logger, the report summary, the PDF, an AI outage and a new user. Widths 340 (chat), 400 and 1280 px.
+- **Not checked**: a real Gemini answer, the live Supabase project, the real PostgREST and the microphone.
 
 ## How Stage 4 was checked
 
 - Migration 09 twice on a throwaway Postgres (PGlite), then all 236 backend tests: hand-calculated reports, empty periods, another user's data, the cache and its triggers, PDF routes and the seed script. Without a test database, 43 of them are skipped.
-- Demo data: the weekly report for 7-13 December 2026 equals a separate row-by-row calculation (4 workouts, 53 sets, 27,796.25 kg, 10 PRs, 2,411.8 kcal, 67% adherence). The PDFs were opened and read.
+- Demo data: the weekly report for 7-13 December 2026 equals a separate row-by-row calculation (4 workouts, 53 sets, 27,796.25 kg, 10 PRs, 2,411.8 kcal, 67% adherence; Stage 5 changed two demo lifts, so volume and PRs are slightly different now). The PDFs were opened and read.
 - Chrome, with the real backend and a stand-in Supabase on that same Postgres: every page with the demo user and an empty user, weigh-ins, water, kg and lb, ticking sets, PDF download and an unreachable server. Widths 340, 400 and 1280 px.
 - **Not checked**: the live Supabase project and the real PostgREST.
 

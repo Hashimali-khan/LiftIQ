@@ -10,16 +10,16 @@ from sqlalchemy.orm import Session
 
 from app.core.auth import CurrentUser
 from app.core.db import Database
-from app.core.errors import AppError, ProviderError
+from app.core.errors import AppError
 from app.prompts import load_prompt
 from app.schemas.plans import Plan, PlanAnswer, PlanPreview, PlanRequest, PlanSnapshot, PlanTargets
 from app.services.ai_service import AIService
 from app.services.nutrition_calc import CALORIE_FLOOR, Goal, Person, age_on, baseline_plan, plan_problem
+from app.services.units import LB_PER_KG
 
 # The baseline is ready at once, so do not keep the user waiting for a slow model.
 AI_DEADLINE_SECONDS = 25
 HISTORY_LIMIT = 50
-LB_PER_KG = 2.2046226218
 
 COLUMNS = ", ".join(Plan.model_fields)
 INPUTS = text("""
@@ -129,18 +129,10 @@ async def ask_for_plan(ai: AIService, user: CurrentUser, inputs: Inputs, request
             "fiber_g": [round(baseline.fiber_g * 0.75), round(baseline.fiber_g * 1.25)],
         },
     }
-    try:
-        return await ai.ask_json(
-            user=user, feature="nutrition_plan", schema=PlanAnswer, system=load_prompt("nutrition_plan"),
-            payload=payload, check=lambda answer: plan_problem(answer, baseline, person.sex),
-            deadline_seconds=AI_DEADLINE_SECONDS)
-    except ProviderError:
-        return None
-    except AppError as exc:
-        # A user who has used up the AI limit can still change their goal.
-        if exc.code == "rate_limited":
-            return None
-        raise
+    return await ai.try_json(
+        user=user, feature="nutrition_plan", schema=PlanAnswer, system=load_prompt("nutrition_plan"),
+        payload=payload, check=lambda answer: plan_problem(answer, baseline, person.sex),
+        deadline_seconds=AI_DEADLINE_SECONDS)
 
 
 async def generate(database: Database, ai: AIService, user: CurrentUser, request: PlanRequest) -> Plan:

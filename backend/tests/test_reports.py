@@ -1,4 +1,5 @@
 """Reports, analytics and the dashboard against small datasets that can be added up by hand."""
+import json
 from datetime import date, timedelta
 from unittest.mock import MagicMock
 from uuid import uuid4
@@ -193,8 +194,11 @@ def test_finished_reports_are_stored_until_something_changes(ana):
     stored = weekly()
     assert stored['id'] and weekly() == stored
     # Proof that the stored row is used: change it behind the app's back.
-    ana.run("UPDATE reports SET ai_summary = 'Well done' WHERE id = :id", id=stored['id'])
-    assert weekly()['ai_summary'] == 'Well done'
+    note = {'summary': 'Well done', 'wins': [], 'focus_areas': []}
+    ana.run('UPDATE reports SET ai_summary = :s WHERE id = :id', id=stored['id'], s=json.dumps(note))
+    assert weekly()['ai_summary'] == note
+    ana.run("UPDATE reports SET ai_summary = 'not JSON' WHERE id = :id", id=stored['id'])
+    assert weekly()['ai_summary'] is None
 
     ana.run("UPDATE food_entries SET calories = 2000 WHERE user_id = :me AND eaten_on = '2026-03-03'")
     assert weekly()['metrics']['current']['adherence_percent'] == 100
@@ -252,7 +256,8 @@ def test_pdf(ana):
 
 
 def test_pdf_escapes_text(ana):
-    report = Report(**{**ana.get('/reports/weekly', start=MONDAY), 'ai_summary': 'Up <b>5%\n& more'})
+    report = Report(**{**ana.get('/reports/weekly', start=MONDAY), 'ai_summary': {
+        'summary': 'Up <b>5%\n& more', 'wins': ['<i>One</i>'], 'focus_areas': ['Two & three']}})
     assert render_pdf(report, name='<font>عباس & "co"', unit='lb').startswith(b'%PDF')
 
 

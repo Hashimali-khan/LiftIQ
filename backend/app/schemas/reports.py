@@ -1,6 +1,8 @@
 from datetime import date, datetime
-from typing import Literal
+from typing import Annotated, Literal
 from uuid import UUID
+
+from pydantic import Field, StringConstraints
 
 from .food import Contract
 from .vocab import MuscleGroup
@@ -43,6 +45,16 @@ class ReportMetrics(Contract):
     muscles: list[MuscleVolume]
 
 
+Line = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=220)]
+
+
+class ReportSummary(Contract):
+    """Written by the AI around the metrics. Stored as JSON text in reports.ai_summary."""
+    summary: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=600)]
+    wins: list[Line] = Field(max_length=4)
+    focus_areas: list[Line] = Field(max_length=3)
+
+
 class Report(Contract):
     id: UUID | None  # None while the period is running: it is not stored
     period: Period
@@ -50,7 +62,7 @@ class Report(Contract):
     end: date
     complete: bool
     metrics: ReportMetrics
-    ai_summary: str | None
+    ai_summary: ReportSummary | None
 
 
 class TodaySession(Contract):

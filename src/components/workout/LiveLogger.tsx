@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useSuggestionsFor } from '../../hooks/useCoach';
 import { useProfile } from '../../hooks/useProfile';
 import { clearRestTimer, useRestTimer } from '../../hooks/useRestTimer';
 import { useNow } from '../../hooks/useNow';
@@ -47,6 +48,7 @@ export const LiveLogger: React.FC<{ workout: Workout; onFinished: () => void }> 
   const busy = useIsSaving(workout.id);
 
   const { exercises } = workout;
+  const suggestions = useSuggestionsFor(exercises.map((exercise) => exercise.exercise_id));
   const [currentId, setCurrentId] = useState(
     () => (exercises.find((exercise) => exercise.sets.length < exercise.target_sets) ?? exercises[0])?.id
   );
@@ -180,6 +182,7 @@ export const LiveLogger: React.FC<{ workout: Workout; onFinished: () => void }> 
             <Notice kind="error">{`${problem!.title}: ${problem!.text}`}</Notice>
           </button>
         ))}
+        {suggestions.isError && <p className="text-xs text-outline">{`Suggestions are not available. ${errorMessage(suggestions.error)}`}</p>}
         {reorder.isError && <Notice kind="error">{`Order not changed. ${errorMessage(reorder.error)}`}</Notice>}
 
         <nav aria-label="Exercises in this workout" className="flex gap-2 overflow-x-auto no-scrollbar">
@@ -219,6 +222,7 @@ export const LiveLogger: React.FC<{ workout: Workout; onFinished: () => void }> 
             onMoveEarlier={index > 0 ? () => move(index, index - 1) : undefined}
             onMoveLater={index < exercises.length - 1 ? () => move(index, index + 1) : undefined}
             busy={busy}
+            suggestion={suggestions.data?.find(({ lift }) => lift.exercise_id === current.exercise_id)}
           />
         ) : (
           <Empty>Add your first exercise to start logging sets.</Empty>

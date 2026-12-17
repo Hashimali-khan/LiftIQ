@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { MUSCLE_GROUPS, vocabLabel } from '../types/vocab';
 import { fetchExercisesFromDb, DbExercise } from '../lib/workoutService';
 
 interface WorkoutsScreenProps {
@@ -204,7 +205,7 @@ export const WorkoutsScreen: React.FC<WorkoutsScreenProps> = ({ onStartWorkout }
 
         {/* Muscle Filter Chips */}
         <div className="flex items-center gap-1.5 overflow-x-auto pb-1 no-scrollbar">
-          {['All', 'Chest', 'Back', 'Legs', 'Shoulders', 'Arms', 'Core', 'Calves'].map((muscle) => (
+          {['All', ...MUSCLE_GROUPS].map((muscle) => (
             <button
               key={muscle}
               onClick={() => setFilterMuscle(muscle)}
@@ -214,7 +215,7 @@ export const WorkoutsScreen: React.FC<WorkoutsScreenProps> = ({ onStartWorkout }
                   : 'bg-[#201f22] text-[#a78b7d] hover:text-[#e5e1e4] border border-[#2a2a2c]'
               }`}
             >
-              {muscle}
+              {vocabLabel(muscle)}
             </button>
           ))}
         </div>
@@ -244,9 +245,9 @@ export const WorkoutsScreen: React.FC<WorkoutsScreenProps> = ({ onStartWorkout }
                       {ex.name}
                     </h4>
                     <div className="flex items-center gap-2 text-[11px] text-[#a78b7d] mt-0.5">
-                      <span className="font-bold text-[#f97316]">{ex.muscle_group}</span>
+                      <span className="font-bold text-[#f97316]">{vocabLabel(ex.muscle_group)}</span>
                       <span>•</span>
-                      <span>{ex.equipment}</span>
+                      <span>{vocabLabel(ex.equipment)}</span>
                       {ex.target_muscle && (
                         <>
                           <span>•</span>

@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { WorkoutSession, WorkoutSet, ExerciseItem } from '../types';
+import { MUSCLE_GROUPS, vocabLabel } from '../types/vocab';
 import { useAuth } from '../context/AuthContext';
 import {
   fetchExercisesFromDb,
@@ -257,7 +258,7 @@ export const ActiveWorkoutScreen: React.FC<ActiveWorkoutScreenProps> = ({
       id: newExId,
       dbExerciseId: dbEx.id,
       name: dbEx.name,
-      muscleGroup: dbEx.muscle_group,
+      muscleGroup: vocabLabel(dbEx.muscle_group),
       setsPlanned: 3,
       historyNote: dbEx.description || undefined,
       sets: [
@@ -761,7 +762,7 @@ export const ActiveWorkoutScreen: React.FC<ActiveWorkoutScreenProps> = ({
 
               {/* Muscle Pills */}
               <div className="flex items-center gap-1.5 overflow-x-auto pb-1 no-scrollbar text-xs">
-                {['All', 'Chest', 'Back', 'Legs', 'Shoulders', 'Arms', 'Core'].map((m) => (
+                {['All', ...MUSCLE_GROUPS].map((m) => (
                   <button
                     key={m}
                     onClick={() => setSelectedMuscle(m)}
@@ -771,7 +772,7 @@ export const ActiveWorkoutScreen: React.FC<ActiveWorkoutScreenProps> = ({
                         : 'bg-[#201f22] text-[#a78b7d] hover:text-[#e5e1e4]'
                     }`}
                   >
-                    {m}
+                    {vocabLabel(m)}
                   </button>
                 ))}
               </div>
@@ -793,9 +794,9 @@ export const ActiveWorkoutScreen: React.FC<ActiveWorkoutScreenProps> = ({
                     <div className="flex flex-col">
                       <div className="flex items-center gap-1.5">
                         <span className="font-['Space_Grotesk'] text-[9px] uppercase font-bold text-[#f97316]">
-                          {dbEx.muscle_group}
+                          {vocabLabel(dbEx.muscle_group)}
                         </span>
-                        <span className="text-[10px] text-[#a78b7d]">• {dbEx.equipment}</span>
+                        <span className="text-[10px] text-[#a78b7d]">• {vocabLabel(dbEx.equipment)}</span>
                       </div>
                       <span className="font-['Space_Grotesk'] text-xs sm:text-sm font-semibold text-[#e5e1e4] group-hover:text-[#ffb690]">
                         {dbEx.name}

@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '../context/AuthContext';
+import { localDateISO } from '../lib/dates';
 import { supabase } from '../lib/supabase';
 
 interface TodayScreenProps {
@@ -19,7 +20,7 @@ export const TodayScreen: React.FC<TodayScreenProps> = ({
 
   useEffect(() => {
     if (!user) return;
-    const todayStr = new Date().toISOString().split('T')[0];
+    const todayStr = localDateISO();
     supabase
       .from('food_entries')
       .select('calories')

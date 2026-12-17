@@ -1,7 +1,9 @@
 import React, { useState, useEffect } from 'react';
-import { MealGroup } from '../types';
+import { MealEstimate, MealGroup } from '../types';
 import { INITIAL_MEALS } from '../data/mockData';
 import { useAuth } from '../context/AuthContext';
+import { AI_TIMEOUT_MS, api } from '../lib/api';
+import { localDateISO } from '../lib/dates';
 import { supabase } from '../lib/supabase';
 
 interface NutritionScreenProps {
@@ -13,6 +15,7 @@ export const NutritionScreen: React.FC<NutritionScreenProps> = () => {
   const [selectedDay, setSelectedDay] = useState<string>('WED 10');
   const [meals, setMeals] = useState<MealGroup[]>(INITIAL_MEALS);
   const [naturalMealInput, setNaturalMealInput] = useState<string>('');
+  const [aiError, setAiError] = useState<string | null>(null);
   const [isEstimating, setIsEstimating] = useState<boolean>(false);
   const [activeModal, setActiveModal] = useState<string | null>(null);
 
@@ -22,7 +25,7 @@ export const NutritionScreen: React.FC<NutritionScreenProps> = () => {
   // Fetch real meals from Supabase if authenticated
   useEffect(() => {
     if (!user) return;
-    const todayStr = new Date().toISOString().split('T')[0];
+    const todayStr = localDateISO();
 
     supabase
       .from('food_entries')
@@ -79,38 +82,39 @@ export const NutritionScreen: React.FC<NutritionScreenProps> = () => {
   // AI Meal Estimation + Supabase Auto-Persistence
   const handleEstimateWithAi = async () => {
     const query = naturalMealInput.trim();
-    if (!query) return;
+    if (!query || isEstimating) return;
+    setAiError(null);
 
     setIsEstimating(true);
     try {
-      const res = await fetch('/api/estimate-meal', {
+      const data = await api<MealEstimate>('/food/estimate', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ description: query }),
+        body: { text: query },
+        timeoutMs: AI_TIMEOUT_MS,
       });
-      const data = await res.json();
-
-      if (data && data.calories) {
+      if (!Number.isFinite(data.calories) || !Array.isArray(data.items)) throw new Error('Invalid meal estimate.');
+      {
         let savedId = `meal-${Date.now()}`;
 
-        // Save to Supabase if authenticated
-        if (user) {
-          const { data: dbEntry } = await supabase
+        // Confirm before persisting an advisory estimate
+        if (user && window.confirm(`Save estimated meal "${data.title}" (${data.calories} kcal) to your food log?`)) {
+          const { data: dbEntry, error: saveError } = await supabase
             .from('food_entries')
             .insert({
               user_id: user.id,
-              eaten_on: new Date().toISOString().split('T')[0],
+              eaten_on: localDateISO(),
               meal_type: 'snack',
               name: data.title || query,
               calories: data.calories,
-              protein_g: data.protein_g || 30,
-              carbs_g: data.carbs_g || 40,
-              fat_g: data.fat_g || 10,
+              protein_g: data.protein_g ?? 0,
+              carbs_g: data.carbs_g ?? 0,
+              fat_g: data.fat_g ?? 0,
               source: 'ai',
             })
             .select()
             .single();
 
+          if (saveError || !dbEntry) throw new Error('Estimate received, but saving failed. Please retry.');
           if (dbEntry) {
             savedId = dbEntry.id;
           }
@@ -121,9 +125,9 @@ export const NutritionScreen: React.FC<NutritionScreenProps> = () => {
           type: 'snack',
           title: data.title || 'AI Logged Fuel',
           time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-          description: query,
+          description: savedId.startsWith('meal-') ? `${query} · Unsaved estimate` : `${query} · Saved estimate`,
           calories: Math.round(data.calories),
-          proteinG: Math.round(data.protein_g || 35),
+          proteinG: Math.round(data.protein_g ?? 0),
           isExpanded: true,
           isRecent: true,
           items:
@@ -131,11 +135,11 @@ export const NutritionScreen: React.FC<NutritionScreenProps> = () => {
               ? data.items.map((it: any, i: number) => ({
                   id: `ai-item-${Date.now()}-${i}`,
                   name: it.name || query,
-                  weightG: it.weight_g || 150,
-                  calories: Math.round(it.calories || 250),
-                  proteinG: Math.round(it.protein_g || 25),
-                  carbsG: Math.round(it.carbs_g || 20),
-                  fatG: Math.round(it.fat_g || 8),
+                  weightG: it.weight_g ?? 0,
+                  calories: Math.round(it.calories ?? 0),
+                  proteinG: Math.round(it.protein_g ?? 0),
+                  carbsG: Math.round(it.carbs_g ?? 0),
+                  fatG: Math.round(it.fat_g ?? 0),
                 }))
               : [
                   {
@@ -143,9 +147,9 @@ export const NutritionScreen: React.FC<NutritionScreenProps> = () => {
                     name: query,
                     weightG: 250,
                     calories: Math.round(data.calories),
-                    proteinG: Math.round(data.protein_g || 35),
-                    carbsG: Math.round(data.carbs_g || 40),
-                    fatG: Math.round(data.fat_g || 12),
+                    proteinG: Math.round(data.protein_g ?? 0),
+                    carbsG: Math.round(data.carbs_g ?? 0),
+                    fatG: Math.round(data.fat_g ?? 0),
                   },
                 ],
         };
@@ -154,7 +158,7 @@ export const NutritionScreen: React.FC<NutritionScreenProps> = () => {
         setNaturalMealInput('');
       }
     } catch (err) {
-      console.warn('AI estimate failed, using quick fallback');
+      setAiError(err instanceof Error ? err.message : 'AI estimate failed. Please retry.');
     } finally {
       setIsEstimating(false);
     }
@@ -188,6 +192,8 @@ export const NutritionScreen: React.FC<NutritionScreenProps> = () => {
 
   return (
     <div className="flex flex-col w-full px-4 max-w-lg md:max-w-2xl lg:max-w-4xl mx-auto space-y-5 pb-32 pt-2">
+      <p className="text-xs text-[#a78b7d]">AI nutrition values are advisory estimates. Unsaved estimates remain in this view only. Other nutrition widgets include demo data.</p>
+      {aiError && <p role="alert" className="text-sm text-[#ffb4ab]">{aiError}</p>}
       {/* Date Navigation Ribbon */}
       <section className="flex flex-col w-full gap-2">
         <div className="flex items-center justify-between px-1">
@@ -414,6 +420,7 @@ export const NutritionScreen: React.FC<NutritionScreenProps> = () => {
                 className="bg-transparent border-0 outline-none text-xs sm:text-sm text-[#e5e1e4] w-full placeholder:text-[#a78b7d]"
                 placeholder="Type or speak meal components..."
                 type="text"
+                maxLength={2000}
                 value={naturalMealInput}
                 onChange={(e) => setNaturalMealInput(e.target.value)}
                 onKeyDown={(e) => {

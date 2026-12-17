@@ -1,90 +1,118 @@
--- ==============================================================================
--- LiftIQ / Kinetic Obsidian - Exercise Library Seed Data
--- 78 Comprehensive Preset Exercises across all major muscle groups
--- ==============================================================================
+-- LiftIQ preset exercise library: 100 presets using the vocabulary from migration 02.
+-- Apply AFTER all migrations. Safe to run again: existing presets are left unchanged.
 
 insert into public.exercises (name, muscle_group, equipment, movement_type, target_muscle, description)
 values
   -- CHEST
-  ('Barbell Incline Bench Press', 'Chest', 'Barbell', 'compound', 'Upper Pectoralis', 'Primary compound lift for upper chest and anterior deltoid hypertrophy.'),
-  ('Flat Barbell Bench Press', 'Chest', 'Barbell', 'compound', 'Mid Pectoralis', 'Standard powerbuilding compound for overall pectoralis major mass.'),
-  ('Decline Barbell Bench Press', 'Chest', 'Barbell', 'compound', 'Lower Pectoralis', 'Emphasizes lower sternal and costal fibers of the chest.'),
-  ('Incline Dumbbell Press', 'Chest', 'Dumbbells', 'compound', 'Upper Pectoralis', 'Offers greater range of motion and unilateral stabilizer recruitment for upper chest.'),
-  ('Flat Dumbbell Press', 'Chest', 'Dumbbells', 'compound', 'Mid Pectoralis', 'Free range dumbbell pressing allowing natural convergent hand paths.'),
-  ('Dumbbell Incline Flyes', 'Chest', 'Dumbbells', 'isolation', 'Sternal Pectoralis', 'Deep stretch chest movement emphasizing eccentric lengthening.'),
-  ('High-to-Low Cable Flyes', 'Chest', 'Cable', 'isolation', 'Lower Costal', 'Isolates lower pectoralis without heavy anterior shoulder kapsule strain.'),
-  ('Low-to-High Cable Flyes', 'Chest', 'Cable', 'isolation', 'Clavicular Head', 'Scooping cable motion focusing on upper chest fiber alignment.'),
-  ('Chest Dips', 'Chest', 'Bodyweight', 'compound', 'Lower Pectoralis', 'Forward torso lean bodyweight compound targeting lower chest and triceps.'),
-  ('Machine Chest Press', 'Chest', 'Machine', 'compound', 'Mid Pectoralis', 'Fixed-path pressing to train close to failure safely.'),
-
-  -- BACK (Lats / Width)
-  ('Wide-Grip Lat Pulldown', 'Back', 'Cable', 'compound', 'Latissimus Dorsi', 'Primary vertical pulling movement for lat width and iliac fiber recruitment.'),
-  ('Neutral-Grip Lat Pulldown', 'Back', 'Cable', 'compound', 'Latissimus Dorsi', 'Shoulder-friendly pulling variation with high lat recruitment.'),
-  ('Pull-Ups', 'Back', 'Bodyweight', 'compound', 'Latissimus Dorsi', 'King of vertical bodyweight pulling exercises for back width.'),
-  ('Chin-Ups', 'Back', 'Bodyweight', 'compound', 'Lats & Biceps', 'Supinated grip vertical pull engaging both lats and biceps brachii.'),
-  ('Single-Arm Cable Lat Pulldown', 'Back', 'Cable', 'isolation', 'Iliac Lat Fibers', 'Allows side bend and pure sagittal plane lat drive for maximum mind-muscle connection.'),
-  ('Straight-Arm Cable Pulldown', 'Back', 'Cable', 'isolation', 'Latissimus Dorsi', 'Pure lat isolation movement eliminating bicep fatigue.'),
-
-  -- BACK (Thickness / Rhomboids / Traps)
-  ('Barbell Bent-Over Row', 'Back', 'Barbell', 'compound', 'Upper Back & Lats', 'Foundational horizontal pulling power movement.'),
-  ('Chest-Supported T-Bar Row', 'Back', 'Machine', 'compound', 'Upper Back & Rhomboids', 'Heavy upper back pulling without lower back spinal load.'),
-  ('Seated Cable Row', 'Back', 'Cable', 'compound', 'Mid-Traps & Rhomboids', 'Versatile horizontal cable row with sustained tension.'),
-  ('Single-Arm Dumbbell Row', 'Back', 'Dumbbells', 'compound', 'Lats & Mid-Back', 'Unilateral rowing providing deep eccentric lat stretch at the bottom.'),
-  ('Meadows Row', 'Back', 'Barbell', 'compound', 'Upper Back', 'Landmine corner row designed for deep upper back and lat contraction.'),
-  ('Face Pulls', 'Back', 'Cable', 'isolation', 'Rear Delts & Lower Traps', 'Essential posture, rotator cuff, and upper back health movement.'),
-  ('Barbell Shrugs', 'Back', 'Barbell', 'isolation', 'Upper Trapezius', 'Direct upper trap loading through scapular elevation.'),
-
-  -- LEGS (Quads)
-  ('Barbell Back Squat', 'Legs', 'Barbell', 'compound', 'Quadriceps & Glutes', 'Foundational lower body compound for total leg mass and strength.'),
-  ('Barbell Front Squat', 'Legs', 'Barbell', 'compound', 'Quadriceps', 'Upright torso quad-dominant squat emphasizing knee flexion.'),
-  ('Hack Squat', 'Legs', 'Machine', 'compound', 'Vastus Lateralis', 'Machine squat allowing deep knee flexion with complete back support.'),
-  ('Leg Press (45-degree)', 'Legs', 'Machine', 'compound', 'Quadriceps', 'High-volume machine compound for leg overload.'),
-  ('Bulgarian Split Squat', 'Legs', 'Dumbbells', 'compound', 'Quads & Glutes', 'Brutal unilateral compound for leg development and stability.'),
-  ('Leg Extensions', 'Legs', 'Machine', 'isolation', 'Rectus Femoris', 'Direct quad isolation emphasizing peak contraction at full extension.'),
-  ('Walking Dumbbell Lunges', 'Legs', 'Dumbbells', 'compound', 'Quads & Glutes', 'Dynamic unilateral movement for quad hypertrophy and glute drive.'),
-
-  -- LEGS (Hamstrings & Glutes)
-  ('Barbell Romanian Deadlift (RDL)', 'Legs', 'Barbell', 'compound', 'Hamstrings & Glutes', 'Hinge movement targeting eccentric hamstring loading and glute stretch.'),
-  ('Conventional Barbell Deadlift', 'Legs', 'Barbell', 'compound', 'Posterior Chain', 'Ultimate total-body pull developing full posterior chain thickness.'),
-  ('Seated Leg Curl', 'Legs', 'Machine', 'isolation', 'Hamstrings', 'Loads hamstrings in hip-flexed position where they are strongest.'),
-  ('Lying Leg Curl', 'Legs', 'Machine', 'isolation', 'Hamstrings', 'Classic prone hamstring curl targeting distal fibers.'),
-  ('Barbell Hip Thrust', 'Legs', 'Barbell', 'compound', 'Gluteus Maximus', 'Highest glute peak contraction loading angle in strength training.'),
-  ('Dumbbell Romanian Deadlift', 'Legs', 'Dumbbells', 'compound', 'Hamstrings', 'Dumbbell hinge allowing free arm path alongside the shins.'),
-
+  ('Barbell Incline Bench Press', 'chest', 'barbell', 'push', 'Upper Pectoralis', 'Primary compound lift for upper chest and anterior deltoid hypertrophy.'),
+  ('Flat Barbell Bench Press', 'chest', 'barbell', 'push', 'Mid Pectoralis', 'Standard powerbuilding compound for overall pectoralis major mass.'),
+  ('Decline Barbell Bench Press', 'chest', 'barbell', 'push', 'Lower Pectoralis', 'Emphasizes lower sternal and costal fibers of the chest.'),
+  ('Incline Dumbbell Press', 'chest', 'dumbbell', 'push', 'Upper Pectoralis', 'Offers greater range of motion and unilateral stabilizer recruitment for upper chest.'),
+  ('Flat Dumbbell Press', 'chest', 'dumbbell', 'push', 'Mid Pectoralis', 'Free range dumbbell pressing allowing natural convergent hand paths.'),
+  ('Dumbbell Incline Flyes', 'chest', 'dumbbell', 'isolation', 'Sternal Pectoralis', 'Deep stretch chest movement emphasizing eccentric lengthening.'),
+  ('High-to-Low Cable Flyes', 'chest', 'cable', 'isolation', 'Lower Costal', 'Isolates the lower pectoralis with little front-shoulder strain.'),
+  ('Low-to-High Cable Flyes', 'chest', 'cable', 'isolation', 'Clavicular Head', 'Scooping cable motion focusing on upper chest fiber alignment.'),
+  ('Chest Dips', 'chest', 'bodyweight', 'push', 'Lower Pectoralis', 'Forward torso lean bodyweight compound targeting lower chest and triceps.'),
+  ('Machine Chest Press', 'chest', 'machine', 'push', 'Mid Pectoralis', 'Fixed-path pressing to train close to failure safely.'),
+  ('Push-Ups', 'chest', 'bodyweight', 'push', 'Mid Pectoralis', 'Bodyweight press that also trains the triceps and core.'),
+  ('Pec Deck Flyes', 'chest', 'machine', 'isolation', 'Sternal Pectoralis', 'Stable machine fly for controlled chest isolation.'),
+  ('Incline Machine Press', 'chest', 'machine', 'push', 'Upper Pectoralis', 'Fixed-path incline press for the upper chest.'),
+  -- BACK
+  ('Wide-Grip Lat Pulldown', 'back', 'cable', 'pull', 'Latissimus Dorsi', 'Primary vertical pulling movement for lat width and iliac fiber recruitment.'),
+  ('Neutral-Grip Lat Pulldown', 'back', 'cable', 'pull', 'Latissimus Dorsi', 'Shoulder-friendly pulling variation with high lat recruitment.'),
+  ('Pull-Ups', 'back', 'bodyweight', 'pull', 'Latissimus Dorsi', 'King of vertical bodyweight pulling exercises for back width.'),
+  ('Chin-Ups', 'back', 'bodyweight', 'pull', 'Lats & Biceps', 'Supinated grip vertical pull engaging both lats and biceps brachii.'),
+  ('Single-Arm Cable Lat Pulldown', 'back', 'cable', 'pull', 'Iliac Lat Fibers', 'Allows side bend and pure sagittal plane lat drive for maximum mind-muscle connection.'),
+  ('Straight-Arm Cable Pulldown', 'back', 'cable', 'isolation', 'Latissimus Dorsi', 'Pure lat isolation movement eliminating bicep fatigue.'),
+  ('Barbell Bent-Over Row', 'back', 'barbell', 'pull', 'Upper Back & Lats', 'Foundational horizontal pulling power movement.'),
+  ('Chest-Supported T-Bar Row', 'back', 'machine', 'pull', 'Upper Back & Rhomboids', 'Heavy upper back pulling without lower back spinal load.'),
+  ('Seated Cable Row', 'back', 'cable', 'pull', 'Mid-Traps & Rhomboids', 'Versatile horizontal cable row with sustained tension.'),
+  ('Single-Arm Dumbbell Row', 'back', 'dumbbell', 'pull', 'Lats & Mid-Back', 'Unilateral rowing providing deep eccentric lat stretch at the bottom.'),
+  ('Meadows Row', 'back', 'barbell', 'pull', 'Upper Back', 'Landmine corner row designed for deep upper back and lat contraction.'),
+  ('Barbell Shrugs', 'back', 'barbell', 'isolation', 'Upper Trapezius', 'Direct upper trap loading through scapular elevation.'),
+  ('Pendlay Row', 'back', 'barbell', 'pull', 'Upper Back & Lats', 'Strict row that starts from the floor on every rep.'),
+  ('Inverted Row', 'back', 'bodyweight', 'pull', 'Mid-Back', 'Bodyweight horizontal pull under a fixed bar.'),
+  ('Assisted Pull-Up', 'back', 'machine', 'pull', 'Latissimus Dorsi', 'Counterweighted pull-up for building up to full reps.'),
+  ('Back Extension', 'back', 'bodyweight', 'hinge', 'Spinal Erectors', 'Controlled hip hinge on a back-extension bench.'),
+  ('Rack Pull', 'back', 'barbell', 'hinge', 'Upper Back & Erectors', 'Partial deadlift from knee height.'),
   -- SHOULDERS
-  ('Overhead Barbell Press (OHP)', 'Shoulders', 'Barbell', 'compound', 'Anterior Deltoids', 'Primary vertical pressing power movement for shoulder strength.'),
-  ('Seated Dumbbell Shoulder Press', 'Shoulders', 'Dumbbells', 'compound', 'Anterior & Lateral Delts', 'Stable overhead pressing with unilateral freedom of movement.'),
-  ('Standing Dumbbell Lateral Raise', 'Shoulders', 'Dumbbells', 'isolation', 'Lateral Deltoids', 'Essential isolation movement for capped shoulder width.'),
-  ('Cable Lateral Raise', 'Shoulders', 'Cable', 'isolation', 'Lateral Deltoids', 'Provides constant mechanical tension through the entire arc.'),
-  ('Reverse Pec Deck Flyes', 'Shoulders', 'Machine', 'isolation', 'Posterior Deltoids', 'Stable machine isolation for rear delts and mid-traps.'),
-  ('Dumbbell Rear Delt Flyes', 'Shoulders', 'Dumbbells', 'isolation', 'Posterior Deltoids', 'Bent-over flyes targeting posterior head of the deltoid.'),
-  ('Cable Upright Row', 'Shoulders', 'Cable', 'compound', 'Lateral Delts & Traps', 'Rope or bar upright row with elbows driving out for shoulder width.'),
-
-  -- ARMS (Triceps)
-  ('Close-Grip Barbell Bench Press', 'Triceps', 'Barbell', 'compound', 'Triceps Brachii', 'Heavy pressing compound focusing on tricep lockout strength.'),
-  ('Cable Triceps Rope Pushdown', 'Triceps', 'Cable', 'isolation', 'Lateral Head', 'High-tension cable pushdown with wrist pronation at bottom.'),
-  ('Barbell Skull Crushers', 'Triceps', 'Barbell', 'isolation', 'Medial & Long Head', 'Classic lying tricep extension behind the forehead.'),
-  ('Overhead Cable Triceps Extension', 'Triceps', 'Cable', 'isolation', 'Long Head', 'Places triceps long head on deep stretch for maximum hypertrophy.'),
-  ('Weighted Tricep Dips', 'Triceps', 'Bodyweight', 'compound', 'Triceps Brachii', 'Upright dip posture overloading triceps through full flexion/extension.'),
-  ('Dumbbell Overhead Extension', 'Triceps', 'Dumbbells', 'isolation', 'Long Head', 'Single or dual dumbbell extension behind the neck.'),
-
-  -- ARMS (Biceps)
-  ('Standing Barbell Bicep Curl', 'Biceps', 'Barbell', 'isolation', 'Biceps Brachii', 'Foundational mass builder for overall bicep development.'),
-  ('Incline Dumbbell Curl', 'Biceps', 'Dumbbells', 'isolation', 'Long Head', 'Deep stretch angle for bicep long head and outer peak.'),
-  ('Preacher Curl (EZ-Bar)', 'Biceps', 'Barbell', 'isolation', 'Short Head', 'Arm locked against pad eliminating shoulder momentum.'),
-  ('Hammer Curls (Dumbbell)', 'Biceps', 'Dumbbells', 'isolation', 'Brachialis & Forearms', 'Neutral grip curl developing arm thickness and forearm size.'),
-  ('Cable Bicep Curl', 'Biceps', 'Cable', 'isolation', 'Biceps Brachii', 'Continuous tension through entire range of motion.'),
-  ('Concentration Curl', 'Biceps', 'Dumbbells', 'isolation', 'Biceps Peak', 'Strict seated isolation focusing on maximal peak contraction.'),
-
-  -- CORE / ABS
-  ('Hanging Leg Raise', 'Core', 'Bodyweight', 'isolation', 'Lower Abs', 'Dynamic hanging movement developing lower abdominal and hip flexor control.'),
-  ('Cable Kneeling Crunch', 'Core', 'Cable', 'isolation', 'Rectus Abdominis', 'Progressively overloadable cable exercise for abdominal muscle thickness.'),
-  ('Ab Wheel Rollout', 'Core', 'Bodyweight', 'compound', 'Full Core & Bracing', 'Challenging anti-extension movement for deep core stability.'),
-  ('Plank', 'Core', 'Bodyweight', 'compound', 'Transverse Abdominis', 'Isometric core hold building foundational bracing endurance.'),
-  ('Russian Twists', 'Core', 'Bodyweight', 'isolation', 'Obliques', 'Rotational core exercise targeting internal and external obliques.'),
-
+  ('Face Pulls', 'shoulders', 'cable', 'pull', 'Rear Delts & Lower Traps', 'Essential posture, rotator cuff, and upper back health movement.'),
+  ('Overhead Barbell Press (OHP)', 'shoulders', 'barbell', 'push', 'Anterior Deltoids', 'Primary vertical pressing power movement for shoulder strength.'),
+  ('Seated Dumbbell Shoulder Press', 'shoulders', 'dumbbell', 'push', 'Anterior & Lateral Delts', 'Stable overhead pressing with unilateral freedom of movement.'),
+  ('Standing Dumbbell Lateral Raise', 'shoulders', 'dumbbell', 'isolation', 'Lateral Deltoids', 'Essential isolation movement for capped shoulder width.'),
+  ('Cable Lateral Raise', 'shoulders', 'cable', 'isolation', 'Lateral Deltoids', 'Provides constant mechanical tension through the entire arc.'),
+  ('Reverse Pec Deck Flyes', 'shoulders', 'machine', 'isolation', 'Posterior Deltoids', 'Stable machine isolation for rear delts and mid-traps.'),
+  ('Dumbbell Rear Delt Flyes', 'shoulders', 'dumbbell', 'isolation', 'Posterior Deltoids', 'Bent-over flyes targeting posterior head of the deltoid.'),
+  ('Cable Upright Row', 'shoulders', 'cable', 'pull', 'Lateral Delts & Traps', 'Rope or bar upright row with elbows driving out for shoulder width.'),
+  ('Arnold Press', 'shoulders', 'dumbbell', 'push', 'Anterior & Lateral Delts', 'Rotating dumbbell press through a long range.'),
+  ('Machine Shoulder Press', 'shoulders', 'machine', 'push', 'Anterior Deltoids', 'Stable overhead press on a fixed path.'),
+  ('Push Press', 'shoulders', 'barbell', 'push', 'Anterior Deltoids', 'Overhead press started with a short leg drive.'),
+  ('Band Pull-Apart', 'shoulders', 'band', 'pull', 'Rear Delts', 'Light band work for the rear delts and upper back.'),
+  -- BICEPS
+  ('Standing Barbell Bicep Curl', 'biceps', 'barbell', 'isolation', 'Biceps Brachii', 'Foundational mass builder for overall bicep development.'),
+  ('Incline Dumbbell Curl', 'biceps', 'dumbbell', 'isolation', 'Long Head', 'Deep stretch angle for bicep long head and outer peak.'),
+  ('Preacher Curl (EZ-Bar)', 'biceps', 'barbell', 'isolation', 'Short Head', 'Arm locked against pad eliminating shoulder momentum.'),
+  ('Hammer Curls (Dumbbell)', 'biceps', 'dumbbell', 'isolation', 'Brachialis & Forearms', 'Neutral grip curl developing arm thickness and forearm size.'),
+  ('Cable Bicep Curl', 'biceps', 'cable', 'isolation', 'Biceps Brachii', 'Continuous tension through entire range of motion.'),
+  ('Concentration Curl', 'biceps', 'dumbbell', 'isolation', 'Biceps Peak', 'Strict seated isolation focusing on maximal peak contraction.'),
+  ('EZ-Bar Curl', 'biceps', 'barbell', 'isolation', 'Biceps Brachii', 'Curl with an angled bar that is easier on the wrists.'),
+  ('Spider Curl', 'biceps', 'dumbbell', 'isolation', 'Short Head', 'Curl lying chest-down on an incline bench.'),
+  ('Band Biceps Curl', 'biceps', 'band', 'isolation', 'Biceps Brachii', 'Curl with resistance that rises towards the top.'),
+  -- TRICEPS
+  ('Close-Grip Barbell Bench Press', 'triceps', 'barbell', 'push', 'Triceps Brachii', 'Heavy pressing compound focusing on tricep lockout strength.'),
+  ('Cable Triceps Rope Pushdown', 'triceps', 'cable', 'isolation', 'Lateral Head', 'High-tension cable pushdown with wrist pronation at bottom.'),
+  ('Barbell Skull Crushers', 'triceps', 'barbell', 'isolation', 'Medial & Long Head', 'Classic lying tricep extension behind the forehead.'),
+  ('Overhead Cable Triceps Extension', 'triceps', 'cable', 'isolation', 'Long Head', 'Places triceps long head on deep stretch for maximum hypertrophy.'),
+  ('Weighted Tricep Dips', 'triceps', 'bodyweight', 'push', 'Triceps Brachii', 'Upright dip posture overloading triceps through full flexion/extension.'),
+  ('Dumbbell Overhead Extension', 'triceps', 'dumbbell', 'isolation', 'Long Head', 'Single or dual dumbbell extension behind the neck.'),
+  ('Bench Dips', 'triceps', 'bodyweight', 'push', 'Triceps Brachii', 'Bodyweight dip with the hands on a bench.'),
+  ('Dumbbell Kickback', 'triceps', 'dumbbell', 'isolation', 'Lateral Head', 'Elbow extension with the upper arm held still.'),
+  -- FOREARMS
+  ('Barbell Wrist Curl', 'forearms', 'barbell', 'isolation', 'Wrist Flexors', 'Wrist flexion with the forearms supported.'),
+  ('Reverse Barbell Curl', 'forearms', 'barbell', 'isolation', 'Brachioradialis', 'Overhand curl for the forearms and brachialis.'),
+  ('Farmer''s Carry', 'forearms', 'dumbbell', 'carry', 'Grip & Forearms', 'Loaded walk that trains grip and trunk stability.'),
+  -- QUADS
+  ('Barbell Back Squat', 'quads', 'barbell', 'squat', 'Quadriceps & Glutes', 'Foundational lower body compound for total leg mass and strength.'),
+  ('Barbell Front Squat', 'quads', 'barbell', 'squat', 'Quadriceps', 'Upright torso quad-dominant squat emphasizing knee flexion.'),
+  ('Hack Squat', 'quads', 'machine', 'squat', 'Vastus Lateralis', 'Machine squat allowing deep knee flexion with complete back support.'),
+  ('Leg Press (45-degree)', 'quads', 'machine', 'squat', 'Quadriceps', 'High-volume machine compound for leg overload.'),
+  ('Bulgarian Split Squat', 'quads', 'dumbbell', 'lunge', 'Quads & Glutes', 'Brutal unilateral compound for leg development and stability.'),
+  ('Leg Extensions', 'quads', 'machine', 'isolation', 'Rectus Femoris', 'Direct quad isolation emphasizing peak contraction at full extension.'),
+  ('Walking Dumbbell Lunges', 'quads', 'dumbbell', 'lunge', 'Quads & Glutes', 'Dynamic unilateral movement for quad hypertrophy and glute drive.'),
+  ('Goblet Squat', 'quads', 'dumbbell', 'squat', 'Quadriceps', 'Squat holding one dumbbell at the chest.'),
+  ('Smith Machine Squat', 'quads', 'machine', 'squat', 'Quadriceps', 'Squat on a guided bar path.'),
+  ('Bodyweight Squat', 'quads', 'bodyweight', 'squat', 'Quadriceps', 'Unloaded squat for beginners and warm-ups.'),
+  ('Reverse Lunge', 'quads', 'dumbbell', 'lunge', 'Quads & Glutes', 'Step-back lunge that is gentler on the knees.'),
+  ('Dumbbell Step-Up', 'quads', 'dumbbell', 'lunge', 'Quads & Glutes', 'Single-leg step onto a bench or box.'),
+  -- HAMSTRINGS
+  ('Barbell Romanian Deadlift (RDL)', 'hamstrings', 'barbell', 'hinge', 'Hamstrings & Glutes', 'Hinge movement targeting eccentric hamstring loading and glute stretch.'),
+  ('Conventional Barbell Deadlift', 'hamstrings', 'barbell', 'hinge', 'Posterior Chain', 'Ultimate total-body pull developing full posterior chain thickness.'),
+  ('Seated Leg Curl', 'hamstrings', 'machine', 'isolation', 'Hamstrings', 'Loads hamstrings in hip-flexed position where they are strongest.'),
+  ('Lying Leg Curl', 'hamstrings', 'machine', 'isolation', 'Hamstrings', 'Classic prone hamstring curl targeting distal fibers.'),
+  ('Dumbbell Romanian Deadlift', 'hamstrings', 'dumbbell', 'hinge', 'Hamstrings', 'Dumbbell hinge allowing free arm path alongside the shins.'),
+  ('Good Morning', 'hamstrings', 'barbell', 'hinge', 'Hamstrings & Erectors', 'Hip hinge with the bar across the upper back.'),
+  ('Nordic Hamstring Curl', 'hamstrings', 'bodyweight', 'isolation', 'Hamstrings', 'Slow lowering from the knees with the ankles fixed.'),
+  -- GLUTES
+  ('Barbell Hip Thrust', 'glutes', 'barbell', 'hinge', 'Gluteus Maximus', 'Highest glute peak contraction loading angle in strength training.'),
+  ('Sumo Deadlift', 'glutes', 'barbell', 'hinge', 'Glutes & Adductors', 'Wide-stance deadlift with an upright torso.'),
+  ('Kettlebell Swing', 'glutes', 'kettlebell', 'hinge', 'Glutes & Hamstrings', 'Explosive hip hinge.'),
+  ('Glute Bridge', 'glutes', 'bodyweight', 'hinge', 'Gluteus Maximus', 'Hip extension from the floor.'),
+  ('Cable Glute Kickback', 'glutes', 'cable', 'isolation', 'Gluteus Maximus', 'Single-leg hip extension against a cable.'),
+  ('Band Lateral Walk', 'glutes', 'band', 'isolation', 'Gluteus Medius', 'Side steps against a band around the legs.'),
   -- CALVES
-  ('Standing Calf Raise', 'Calves', 'Machine', 'isolation', 'Gastrocnemius', 'Straight-leg calf raise loading gastrocnemius under full stretch.'),
-  ('Seated Calf Raise', 'Calves', 'Machine', 'isolation', 'Soleus', 'Bent-knee calf raise isolating deep soleus muscle.')
-on conflict do nothing;
-
+  ('Standing Calf Raise', 'calves', 'machine', 'isolation', 'Gastrocnemius', 'Straight-leg calf raise loading gastrocnemius under full stretch.'),
+  ('Seated Calf Raise', 'calves', 'machine', 'isolation', 'Soleus', 'Bent-knee calf raise isolating deep soleus muscle.'),
+  ('Leg Press Calf Raise', 'calves', 'machine', 'isolation', 'Gastrocnemius', 'Calf raise on the leg press platform.'),
+  ('Single-Leg Calf Raise', 'calves', 'bodyweight', 'isolation', 'Gastrocnemius', 'One-leg calf raise on a step.'),
+  -- CORE
+  ('Hanging Leg Raise', 'core', 'bodyweight', 'core', 'Lower Abs', 'Dynamic hanging movement developing lower abdominal and hip flexor control.'),
+  ('Cable Kneeling Crunch', 'core', 'cable', 'core', 'Rectus Abdominis', 'Progressively overloadable cable exercise for abdominal muscle thickness.'),
+  ('Ab Wheel Rollout', 'core', 'bodyweight', 'core', 'Full Core & Bracing', 'Challenging anti-extension movement for deep core stability.'),
+  ('Plank', 'core', 'bodyweight', 'core', 'Transverse Abdominis', 'Isometric core hold building foundational bracing endurance.'),
+  ('Russian Twists', 'core', 'bodyweight', 'core', 'Obliques', 'Rotational core exercise targeting internal and external obliques.'),
+  ('Dead Bug', 'core', 'bodyweight', 'core', 'Deep Core', 'Slow opposite arm and leg reaches while braced.'),
+  ('Side Plank', 'core', 'bodyweight', 'core', 'Obliques', 'Side-on isometric hold.'),
+  ('Pallof Press', 'core', 'cable', 'core', 'Obliques', 'Cable press that resists rotation.'),
+  -- FULL BODY
+  ('Kettlebell Clean and Press', 'full_body', 'kettlebell', 'push', 'Full Body', 'Clean to the shoulder followed by an overhead press.')
+on conflict (lower(name)) where user_id is null do nothing;

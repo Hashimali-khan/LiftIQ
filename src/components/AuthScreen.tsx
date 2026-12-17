@@ -1,14 +1,15 @@
 import React, { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { supabase } from '../lib/supabase';
 
 interface AuthScreenProps {
-  onBypassDemo?: () => void;
+  mode: 'signin' | 'signup';
 }
 
-export const AuthScreen: React.FC<AuthScreenProps> = ({ onBypassDemo }) => {
+export const AuthScreen: React.FC<AuthScreenProps> = ({ mode }) => {
   const { signInWithEmail, signUpWithEmail, isConfigured } = useAuth();
-  const [mode, setMode] = useState<'signin' | 'signup'>('signin');
+  const navigate = useNavigate();
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -125,15 +126,6 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ onBypassDemo }) => {
             <p className="text-[#e0c0b1]/80 text-[11px] leading-relaxed">
               To persist real workouts and use database RLS, update <code className="bg-[#131315] px-1.5 py-0.5 rounded text-[#f97316]">VITE_SUPABASE_URL</code> and <code className="bg-[#131315] px-1.5 py-0.5 rounded text-[#f97316]">VITE_SUPABASE_ANON_KEY</code> in <code className="bg-[#131315] px-1.5 py-0.5 rounded">.env</code>.
             </p>
-            {onBypassDemo && (
-              <button
-                type="button"
-                onClick={onBypassDemo}
-                className="w-full py-2 bg-[#2a2a2c] hover:bg-[#353437] text-[#e5e1e4] font-['Space_Grotesk'] text-[11px] font-bold rounded-lg border border-[#444] transition-all cursor-pointer"
-              >
-                Continue in Offline Preview Mode &rarr;
-              </button>
-            )}
           </div>
         )}
 
@@ -142,7 +134,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ onBypassDemo }) => {
           <button
             type="button"
             onClick={() => {
-              setMode('signin');
+              navigate('/login');
               setErrorMessage(null);
             }}
             className={`py-2.5 rounded-lg transition-all cursor-pointer ${
@@ -156,7 +148,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ onBypassDemo }) => {
           <button
             type="button"
             onClick={() => {
-              setMode('signup');
+              navigate('/register');
               setErrorMessage(null);
             }}
             className={`py-2.5 rounded-lg transition-all cursor-pointer ${

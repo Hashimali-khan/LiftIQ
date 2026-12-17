@@ -1,0 +1,1 @@
+Estimate the nutrition of the meal described in `text`, in kcal and grams. List each food as its own item with a realistic weight. The totals must equal the sum of the items. These are advisory estimates.

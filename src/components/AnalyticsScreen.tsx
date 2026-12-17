@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { INITIAL_WEIGHT_HISTORY } from '../data/mockData';
 import { WeightRecord } from '../types';
 import { useAuth } from '../context/AuthContext';
+import { localDateISO } from '../lib/dates';
 import { supabase } from '../lib/supabase';
 
 export const AnalyticsScreen: React.FC = () => {
@@ -59,7 +60,7 @@ export const AnalyticsScreen: React.FC = () => {
 
   const handleLogWeight = async () => {
     setCurrentWeight(inputWeight);
-    const todayStr = new Date().toISOString().split('T')[0];
+    const todayStr = localDateISO();
     const prevWeight = weightLogs[0]?.weightKg || inputWeight;
 
     const newRecord: WeightRecord = {

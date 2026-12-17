@@ -52,6 +52,16 @@ export async function startDbWorkoutSession(
       target_rpe: targetRpe,
     });
 
+    // Migration 05 allows one open session per user. If one is already open, continue it.
+    if (error?.code === '23505') {
+      const { data: open } = await supabase
+        .from('workout_sessions')
+        .select('id')
+        .eq('user_id', userId)
+        .is('ended_at', null)
+        .maybeSingle();
+      if (open) return open.id as string;
+    }
     if (error) {
       console.warn('Error creating workout session in DB:', error.message);
     }

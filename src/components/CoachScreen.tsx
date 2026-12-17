@@ -1,18 +1,21 @@
 import React, { useState } from 'react';
 import { CoachChatMessage } from '../types';
-import { INITIAL_COACH_MESSAGES } from '../data/mockData';
+import { AI_TIMEOUT_MS, api } from '../lib/api';
 
 export const CoachScreen: React.FC = () => {
   const [activeSegment, setActiveSegment] = useState<'ai' | 'plateau' | 'overload'>('ai');
-  const [showAdaptationBanner, setShowAdaptationBanner] = useState<boolean>(true);
-  const [messages, setMessages] = useState<CoachChatMessage[]>(INITIAL_COACH_MESSAGES);
+  const [showAdaptationBanner, setShowAdaptationBanner] = useState<boolean>(false);
+  const [messages, setMessages] = useState<CoachChatMessage[]>([]);
+  const [apiError, setApiError] = useState<string | null>(null);
   const [inputValue, setInputValue] = useState<string>('');
   const [isTyping, setIsTyping] = useState<boolean>(false);
   const [swapToast, setSwapToast] = useState<string | null>(null);
 
   const handleSendMessage = async (textToSend?: string) => {
     const text = (textToSend || inputValue).trim();
-    if (!text) return;
+    if (!text || isTyping) return;
+    if (text.length > 2000) { setApiError("Message must be at most 2000 characters."); return; }
+    setApiError(null);
 
     const userMsg: CoachChatMessage = {
       id: `msg-${Date.now()}`,
@@ -26,50 +29,43 @@ export const CoachScreen: React.FC = () => {
     setIsTyping(true);
 
     try {
-      const res = await fetch('/api/coach', {
+      const data = await api<{ reply: string; recommendations: string[] }>('/coach/chat', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
+        timeoutMs: AI_TIMEOUT_MS,
+        body: {
           message: text,
-          history: messages.map((m) => ({
+          // The API accepts at most 2000 characters per history message.
+          history: messages.slice(-10).map((m) => ({
             role: m.sender === 'ai' ? 'assistant' : 'user',
-            content: m.content,
+            content: m.content.slice(0, 2000),
           })),
-        }),
+        },
       });
-
-      const data = await res.json();
-      if (data && data.reply) {
+      if (typeof data.reply !== 'string' || !Array.isArray(data.recommendations)) throw new Error('Invalid coach response.');
+      if (data.reply) {
         const aiMsg: CoachChatMessage = {
-          id: `msg-ai-${Date.now()}`,
-          sender: 'ai',
+          id: `msg-ai-${Date.now()}`, sender: 'ai',
           timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-          content: data.reply,
-          subType: data.metrics ? 'telemetry' : undefined,
-          telemetryData: data.metrics
-            ? {
-                shoulderRecov: data.metrics.shoulderRecovery || 72,
-                tricepLoad: data.metrics.tricepLoad || 8.5,
-                actionLabel: data.metrics.recommendation || 'Apply Biomechanical Directive',
-              }
-            : undefined,
+          content: [data.reply, ...data.recommendations].join('\n'),
         };
         setMessages((prev) => [...prev, aiMsg]);
       }
     } catch (err) {
-      console.warn('API coach error, using instant sports bio feedback');
+      setApiError(err instanceof Error ? err.message : 'AI request failed. Please retry.');
     } finally {
       setIsTyping(false);
     }
   };
 
   const handleApplySwap = (label: string) => {
-    setSwapToast(`Routine updated: "${label}" successfully committed to Friday session!`);
+    setSwapToast(`Demo preview: "${label}" — no routine changes saved.`);
     setTimeout(() => setSwapToast(null), 3000);
   };
 
   return (
     <div className="flex flex-col w-full max-w-lg md:max-w-2xl lg:max-w-4xl mx-auto pb-36 pt-2">
+      <p className="px-4 text-xs text-[#a78b7d]">General AI coaching · No verified account telemetry. Plateau and overload views are demo previews.</p>
+      {apiError && <p role="alert" className="px-4 text-sm text-[#ffb4ab]">{apiError}</p>}
       {/* Segmented Control Bar */}
       <section className="px-4 sticky top-16 z-20 backdrop-blur-xl bg-[#131315]/80 py-2">
         <div className="flex items-center p-1 bg-[#1c1b1d] border border-[#2a2a2c] rounded-full gap-1 shadow-inner">
@@ -166,7 +162,7 @@ export const CoachScreen: React.FC = () => {
         <div className="flex items-center justify-center gap-2 py-1 opacity-60">
           <span className="h-px bg-[#2a2a2c] flex-1" />
           <span className="font-['Space_Grotesk'] text-[10px] text-[#a78b7d] uppercase tracking-widest font-semibold">
-            Post-Push Session 14 • 18:42
+            General coaching session
           </span>
           <span className="h-px bg-[#2a2a2c] flex-1" />
         </div>
@@ -403,7 +399,7 @@ export const CoachScreen: React.FC = () => {
       </div>
 
       {/* Dynamic Fixed Chat Input HUD */}
-      <div className="fixed bottom-20 inset-x-0 z-40 px-4 pointer-events-none">
+      <div className="fixed bottom-20 md:bottom-4 inset-x-0 md:left-64 z-40 px-4 pointer-events-none">
         <div className="pointer-events-auto bg-[#0e0e10]/95 backdrop-blur-2xl p-1.5 rounded-full border border-[#353437] shadow-[0_8px_32px_rgba(0,0,0,0.8)] flex items-center gap-2 max-w-lg md:max-w-xl mx-auto">
           {/* Attachment Trigger */}
           <button
@@ -420,6 +416,8 @@ export const CoachScreen: React.FC = () => {
               className="w-full bg-transparent text-[#e5e1e4] placeholder:text-[#a78b7d] text-xs sm:text-sm px-2 py-2 outline-none"
               placeholder="Ask coach anything (nutrition, form, programming)..."
               type="text"
+              maxLength={2000}
+              disabled={isTyping}
               value={inputValue}
               onChange={(e) => setInputValue(e.target.value)}
               onKeyDown={(e) => {

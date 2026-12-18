@@ -8,13 +8,14 @@ import { cardClass, Icon, LoadError, Loading, plainButton } from '../ui';
 const GLASS_ML = 250;
 const litres = (ml: number) => `${(ml / 1000).toLocaleString(undefined, { maximumFractionDigits: 2 })} L`;
 
-export const WaterCard: React.FC<{ day: string; weightKg: number | null }> = ({ day, weightKg }) => {
+/** `weightKg` is null without a weigh-in, and undefined while it is not known. */
+export const WaterCard: React.FC<{ day: string; weightKg: number | null | undefined }> = ({ day, weightKg }) => {
   const water = useWater(day);
   const add = useAddWater(day);
   const remove = useRemoveWater(day);
   const busy = add.isPending || remove.isPending;
   const failed = add.error ?? remove.error;
-  const guide = waterGuideMl(weightKg);
+  const guide = waterGuideMl(weightKg ?? null);
   const total = water.data?.reduce((sum, { ml }) => sum + ml, 0) ?? 0;
   const last = water.data?.at(-1);
 
@@ -48,9 +49,11 @@ export const WaterCard: React.FC<{ day: string; weightKg: number | null }> = ({ 
             )}
           </div>
           {failed && <Notice kind="error">{`Not saved. ${errorMessage(failed)}`}</Notice>}
-          <p className="text-xs text-outline">
-            {guide ? `The guide is ${WATER_ML_PER_KG} ml per kg of your body weight, a rule of thumb.` : 'Log a weigh-in to see a guide for your body weight.'}
-          </p>
+          {weightKg !== undefined && (
+            <p className="text-xs text-outline">
+              {guide ? `The guide is ${WATER_ML_PER_KG} ml per kg of your body weight, a rule of thumb.` : 'Log a weigh-in to see a guide for your body weight.'}
+            </p>
+          )}
         </>
       )}
     </section>

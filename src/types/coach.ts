@@ -2,7 +2,7 @@
 import type { MuscleGroup } from './vocab';
 
 /** Who wrote a text: the AI, or the app's own rules when the AI is unavailable. */
-export type NoteSource = 'ai' | 'rule';
+type NoteSource = 'ai' | 'rule';
 
 /** The last finished workout with an exercise. */
 export interface Lift {
@@ -27,7 +27,7 @@ export interface Suggestion {
   reason_source: NoteSource;
 }
 
-export interface StrengthAlert {
+interface StrengthAlert {
   kind: 'strength';
   lift: Lift;
   start: string;
@@ -39,7 +39,7 @@ export interface StrengthAlert {
   advice_source: NoteSource;
 }
 
-export interface WeightAlert {
+interface WeightAlert {
   kind: 'weight';
   goal: 'fat_loss' | 'muscle_gain';
   start: string;

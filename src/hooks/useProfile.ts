@@ -3,6 +3,7 @@ import { useAuth } from '../context/AuthContext';
 import type { Goal } from '../lib/profileSchema';
 import { supabase } from '../lib/supabase';
 import type { WeightUnit } from '../lib/units';
+import { statsKey } from './useStats';
 
 export interface UserProfile {
   user_id: string;
@@ -63,6 +64,10 @@ export function useUpdateProfile() {
       if (error) throw error;
       return data;
     },
-    onSuccess: (profile) => queryClient.setQueryData(profileKey(profile.user_id), profile),
+    onSuccess: (profile) => {
+      queryClient.setQueryData(profileKey(profile.user_id), profile);
+      // Goal progress, plateaus and suggestions depend on the goal, the goal weight and the plate step.
+      void queryClient.invalidateQueries({ queryKey: statsKey(profile.user_id) });
+    },
   });
 }

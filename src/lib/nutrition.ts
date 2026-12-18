@@ -1,7 +1,7 @@
 import { MEAL_TYPES, type Food, type FoodEntry, type MealType, type Nutrients, type Targets } from '../types/nutrition';
 import { addDaysISO } from './dates';
 
-export const NUTRIENTS = ['calories', 'protein_g', 'carbs_g', 'fat_g', 'fiber_g'] as const;
+const NUTRIENTS = ['calories', 'protein_g', 'carbs_g', 'fat_g', 'fiber_g'] as const;
 
 const round1 = (value: number) => Math.round(value * 10) / 10;
 

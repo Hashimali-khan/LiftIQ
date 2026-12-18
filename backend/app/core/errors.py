@@ -6,6 +6,8 @@ from fastapi.responses import JSONResponse
 from sqlalchemy.exc import SQLAlchemyError
 from starlette.exceptions import HTTPException
 
+from app.core.security_headers import SECURITY_HEADERS
+
 logger = logging.getLogger(__name__)
 
 
@@ -59,4 +61,5 @@ def register_error_handlers(app: FastAPI) -> None:
     @app.exception_handler(Exception)
     async def unexpected_error(request, exc):
         # Uvicorn logs the traceback on the server. The client gets no detail.
-        return error_response(500, "internal_error", "Something went wrong. Please try again.")
+        # This answer is made outside the middleware, so it needs its own headers.
+        return error_response(500, "internal_error", "Something went wrong. Please try again.", SECURITY_HEADERS)

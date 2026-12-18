@@ -1,6 +1,8 @@
 {
-  "name": "Kinetic Obsidian - LiftIQ",
-  "description": "AI-powered biometric strength, nutrition, and velocity tracking engineered with obsidian precision.",
+  "name": "LiftIQ",
+  "description": "Workouts, nutrition and body weight with an AI coach.",
   "requestFramePermissions": [],
-  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
 }

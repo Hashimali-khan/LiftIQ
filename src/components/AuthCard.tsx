@@ -28,7 +28,7 @@ export const AuthCard: React.FC<{ title: string; subtitle: string; children: Rea
     </div>
 
     <div className="mt-8 text-center text-[11px] text-[#a78b7d] font-['Space_Grotesk'] tracking-widest uppercase">
-      Protected by Supabase Row-Level Security • Epley PR Engine v2.0
+      Only you can see your data
     </div>
   </div>
 );

@@ -19,9 +19,6 @@ import { TemplateCarousel } from './today/TemplateCarousel';
 import { WaterCard } from './today/WaterCard';
 import { cardClass, Icon, LoadError, Loading, pageClass } from './ui';
 
-const COACH_PHOTO =
-  'https://lh3.googleusercontent.com/aida-public/AB6AXuALGh5ln97ynJVSpcS8N9CGUYO8Y9E8WphrJSKOJT9zT9f97DZFIlr0-jlhTYEWri8Jn47cjGeygg1HTKVTeQNPjBlakzw6dfX_hddmFka3LvYOVkHQSEajp-MOUiUoKp2c9usMIafQabwrOtYW9DkHJGu78-cKV76StQmquoLbgx16q__oz_T0YVc0Ce3yI3bg48yI7cCL_RY5SV9cLF1X2LVyMYQgg-JcvKpSJj_xG3B1R6MmQYl8';
-
 export const TodayScreen: React.FC = () => {
   const { displayName, unit } = useProfile();
   const today = localDateISO();
@@ -76,7 +73,7 @@ export const TodayScreen: React.FC = () => {
         </section>
       )}
 
-      <WaterCard day={today} weightKg={board?.latest_weight?.weight_kg ?? null} />
+      <WaterCard day={today} weightKg={board && (board.latest_weight?.weight_kg ?? null)} />
       {food.data && <MacroCard totals={sumNutrients(food.data)} targets={plan.data ?? null} />}
 
       <CoachCard unit={unit} />
@@ -86,8 +83,16 @@ export const TodayScreen: React.FC = () => {
 
 /** The first stalled lift or weight, else the top suggestion, else an invitation to ask. */
 const CoachCard: React.FC<{ unit: WeightUnit }> = ({ unit }) => {
-  const alert = usePlateaus().data?.[0];
-  const suggestion = useSuggestions().data?.[0];
+  const plateaus = usePlateaus();
+  const suggestions = useSuggestions();
+  const alert = plateaus.data?.[0];
+  const suggestion = suggestions.data?.[0];
+  if (!alert && !suggestion && (plateaus.isError || suggestions.isError)) {
+    return (
+      <LoadError what="your coach's suggestions" error={plateaus.error ?? suggestions.error}
+        onRetry={() => Promise.all([plateaus.refetch(), suggestions.refetch()])} />
+    );
+  }
   const card = alert
     ? { to: '/coach?tab=plateau', label: 'Plateau alert', title: plateauTitle(alert), text: alert.advice }
     : suggestion
@@ -98,7 +103,7 @@ const CoachCard: React.FC<{ unit: WeightUnit }> = ({ unit }) => {
       : { to: '/coach', label: 'Vortex AI', title: 'Ask your coach', text: 'Questions about training, food or recovery? Start a chat.' };
   return (
     <Link to={card.to} className={`${cardClass} relative overflow-hidden p-4 sm:p-5 flex items-center justify-between gap-3 group hover:border-primary-container/50 transition-colors`}>
-      <span aria-hidden className="absolute inset-0 bg-cover bg-center opacity-30" style={{ backgroundImage: `url('${COACH_PHOTO}')` }} />
+      <span aria-hidden className="absolute inset-0 bg-cover bg-center opacity-30" style={{ backgroundImage: "url('/coach.jpg')" }} />
       <span aria-hidden className="absolute inset-0 bg-gradient-to-r from-surface-container-low via-surface-container-low/85 to-transparent" />
       <span className="relative min-w-0">
         <span className={`block font-headline text-[10px] font-bold uppercase tracking-wider ${alert ? 'text-error' : 'text-secondary'}`}>{card.label}</span>

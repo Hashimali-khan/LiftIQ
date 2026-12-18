@@ -28,15 +28,7 @@ export const Header: React.FC = () => {
         {/* Brand & Tab Title */}
         <div className="flex items-center gap-3">
           <div className="flex items-center gap-2">
-            <img
-              alt="Kinetic Obsidian Logo"
-              className="h-8 w-auto object-contain shrink-0"
-              src="https://lh3.googleusercontent.com/aida-public/AB6AXuA9mAGSXM6XxcStCr8x2sOQ9sOGwOvw4TT1OX6Oh-wCWBeK9AER2vpHh-pIWRez-enIb3WHF0KR_X8oOHc2GTzKNh6qYYAnOrLAlaTSXiRUOG9qOOk7M_mvWMBD0GaMfkRQoBpHM73foungg5SDFcS97JMjLzZxihTXwNUX31Ka1v1xBQ9giQTR3f-YbkevrFvWC4eQSly7YJFeIZPBJAK_MLwg6b24FjFmgWN--FENq97tOQK6rN-B"
-              onError={(e) => {
-                // High-visibility SVG fallback if network blocked
-                (e.currentTarget as HTMLElement).style.display = 'none';
-              }}
-            />
+            <img alt="" src="/icon.svg" className="h-8 w-8 rounded-lg shrink-0" />
             <span className="font-['Space_Grotesk'] text-xl font-bold tracking-tight text-[#e5e1e4] uppercase select-none">
               {title}
             </span>

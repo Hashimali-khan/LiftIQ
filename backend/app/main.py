@@ -8,6 +8,7 @@ from app.core.config import Settings
 from app.core.db import Database
 from app.core.errors import error_response, register_error_handlers
 from app.core.rate_limit import DatabaseUsageLog, MemoryUsageLog
+from app.core.security_headers import add_security_headers
 from app.routers import analytics, coach, food, health, me, plans, reports, weights
 from app.services.ai_service import AIService, create_provider
 from app.services.supabase_admin import SupabaseAdmin
@@ -47,6 +48,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             request._body = b"".join(chunks)
         return await call_next(request)
 
+    add_security_headers(app)  # added last, so it also covers the answers of the middleware above
     register_error_handlers(app)
     app.include_router(health.router)
     v1 = APIRouter(prefix="/api/v1")

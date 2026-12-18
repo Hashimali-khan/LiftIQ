@@ -3,7 +3,7 @@ import { CartesianGrid, ComposedChart, Line, ReferenceLine, ResponsiveContainer,
 import { formatShortDay, fromLocalISO, localDateISO } from '../../lib/dates';
 import { AXIS, BAR, CHART_HEIGHT, CURSOR, GRID, LINE, REFERENCE, REFERENCE_LINE, SURFACE, TooltipBox } from './parts';
 
-export interface TimePoint {
+interface TimePoint {
   /** Unique, also when two points share a day. */
   id: string;
   date: string;

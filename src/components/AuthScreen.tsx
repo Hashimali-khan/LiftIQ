@@ -34,7 +34,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ mode }) => {
     setSuccess(null);
     setUnconfirmedEmail(null);
     if (!isConfigured) {
-      setError('Supabase is not configured yet. Please update .env');
+      setError('This app is not connected to its database yet.');
       return;
     }
     if (isSignUp) {
@@ -73,12 +73,12 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ mode }) => {
   };
 
   return (
-    <AuthCard title="LiftIQ Athlete Access" subtitle="AI-assisted biomechanical strength & nutrition tracking.">
+    <AuthCard title="LiftIQ Athlete Access" subtitle="Strength and nutrition tracking with an AI coach.">
       {!isConfigured && (
         <div className="bg-[#241a12] border border-[#f97316]/40 rounded-xl p-3.5 space-y-2 text-xs">
           <div className="flex items-center gap-2 text-[#f97316] font-bold font-['Space_Grotesk']">
             <span aria-hidden className="material-symbols-outlined text-[18px]">warning</span>
-            <span>Supabase Keys Awaiting In .env</span>
+            <span>Supabase is not configured</span>
           </div>
           <p className="text-[#e0c0b1]/80 text-[11px] leading-relaxed">
             Set <code className="text-[#f97316]">VITE_SUPABASE_URL</code> and{' '}
@@ -163,9 +163,9 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ mode }) => {
           </div>
         )}
         {isSignUp ? (
-          <AuthButton busy={isSubmitting} tone="lime" label="Initialize Athlete Profile" icon="person_add" />
+          <AuthButton busy={isSubmitting} tone="lime" label="Create account" icon="person_add" />
         ) : (
-          <AuthButton busy={isSubmitting} label="Enter Biometric Cockpit" icon="arrow_forward" />
+          <AuthButton busy={isSubmitting} label="Sign in" icon="arrow_forward" />
         )}
       </form>
     </AuthCard>

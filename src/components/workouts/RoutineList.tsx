@@ -26,6 +26,7 @@ export const RoutineList: React.FC<RoutineListProps> = ({ onStart, starting }) =
         <button type="button" onClick={() => setEditing('new')} className={plainButton}><Icon name="add" /> New routine</button>
       </div>
 
+      {runs.isError && !runs.data && <LoadError what="when you last did your routines" error={runs.error} onRetry={runs.refetch} />}
       {templates.isPending ? (
         <Loading label="Loading your routines…" />
       ) : !templates.data ? (

@@ -8,7 +8,7 @@ const MAX_GRAMS = 999;
 const amount = (what: string, max: number) =>
   z.number({ error: `Enter ${what}.` }).min(0, 'Use 0 or more.').max(max, `Use at most ${max}.`);
 
-export const mealShape = {
+const mealShape = {
   meal_type: z.enum(MEAL_TYPES, { error: 'Choose a meal.' }),
   eaten_on: z
     .string()
@@ -16,7 +16,7 @@ export const mealShape = {
     .refine((value) => value <= localDateISO(), 'This date is in the future.'),
 };
 
-export const foodShape = {
+const foodShape = {
   name: z.string().trim().min(1, 'Enter a name.').max(200, 'Use at most 200 characters.'),
   calories: amount('the calories', MAX_CALORIES),
   protein_g: amount('the protein', MAX_GRAMS),

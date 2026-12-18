@@ -2,6 +2,7 @@ import React from 'react';
 import { useAuth } from '../../context/AuthContext';
 import { useMe } from '../../hooks/useMe';
 import { useProfile } from '../../hooks/useProfile';
+import { formatDay } from '../../lib/dates';
 import { GOALS } from '../../lib/profileSchema';
 import { formatWeight } from '../../lib/units';
 
@@ -14,7 +15,7 @@ export const AccountSummary: React.FC = () => {
     data ? value(data) : isPending ? 'Loading…' : 'Unavailable';
 
   const rows = [
-    ['Latest weight', fromServer(({ latest_weight: w }) => (w ? `${formatWeight(w.weight_kg, unit)} on ${w.measured_on}` : 'No weigh-ins yet'))],
+    ['Latest weight', fromServer(({ latest_weight: w }) => (w ? `${formatWeight(w.weight_kg, unit)} on ${formatDay(w.measured_on)}` : 'No weigh-ins yet'))],
     ['Goal weight', profile?.goal_weight_kg ? formatWeight(profile.goal_weight_kg, unit) : 'Not set'],
     ['Goal', GOALS.find(({ value }) => value === profile?.goal)?.label ?? 'Not set'],
     ['Nutrition plan', fromServer(({ active_plan: p }) => (p ? `${p.calories} kcal · ${p.protein_g} g protein` : 'No plan yet'))],

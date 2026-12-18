@@ -1,16 +1,16 @@
 # LiftIQ progress
 
-Source of truth for scope: [LIFTIQ_COMPLETION_SPEC.md](./LIFTIQ_COMPLETION_SPEC.md). Last updated: 18 December 2026.
+Source of truth for scope: [LIFTIQ_COMPLETION_SPEC.md](./LIFTIQ_COMPLETION_SPEC.md). Last updated: 18 December 2026 (Stage 6).
 
 ## Stages
 
 - [x] **Stage 0**: Foundations (verified against the live project on 18 December 2026)
 - [x] **Stage 1**: Auth, onboarding, profile, settings (tested against a stand-in Supabase; live checks below still open)
-- [x] **Stage 2**: Exercise library and workout tracking (tested against a stand-in Supabase; **migration 07 is not applied to the live project yet**)
-- [x] **Stage 3**: Nutrition planner and food logging (tested with mocked AI and a throwaway database; **migration 08 is not applied to the live project yet**)
-- [x] **Stage 4**: Weight, Today, analytics, reports and PDF (tested against a stand-in Supabase; **migration 09 is not applied to the live project yet**)
-- [x] **Stage 5**: AI coach and insights (tested with mocked AI and a stand-in Supabase; **migration 10 is not applied to the live project yet**)
-- [ ] **Stage 6**: Hardening, deployment, docs
+- [x] **Stage 2**: Exercise library and workout tracking (migration 07 applied to the live project)
+- [x] **Stage 3**: Nutrition planner and food logging (migration 08 applied to the live project)
+- [x] **Stage 4**: Weight, Today, analytics, reports and PDF (migration 09 applied to the live project)
+- [x] **Stage 5**: AI coach and insights (migration 10 applied to the live project)
+- [x] **Stage 6**: Hardening, deployment, docs (deploying is a manual step, see below)
 - [ ] **Stage 7**: Final verification
 
 ## Manual steps after Stage 0
@@ -49,7 +49,7 @@ No migration is needed.
 
 ## Manual steps after Stage 2
 
-- [ ] **Apply migration 07** (`supabase/migrations/20261218000700_workout_tracking.sql`): paste it into the Supabase SQL editor and run it once. Until then, starting a workout says "The database is missing an update (migration 07)". It deletes nothing and is safe to run again.
+- [x] **Apply migration 07** (`supabase/migrations/20261218000700_workout_tracking.sql`): paste it into the Supabase SQL editor and run it once. Until then, starting a workout says "The database is missing an update (migration 07)". It deletes nothing and is safe to run again.
 
 ### Test by hand
 
@@ -63,7 +63,7 @@ No migration is needed.
 
 ## Manual steps after Stage 3
 
-- [ ] **Apply migration 08** (`supabase/migrations/20261218000800_plan_activations.sql`), after 07: paste it into the Supabase SQL editor and run it once. Until then plans and food logging work, but the weekly strip says "The database is missing an update". It deletes nothing and is safe to run again.
+- [x] **Apply migration 08** (`supabase/migrations/20261218000800_plan_activations.sql`), after 07: paste it into the Supabase SQL editor and run it once. Until then plans and food logging work, but the weekly strip says "The database is missing an update". It deletes nothing and is safe to run again.
 - [ ] Restart the backend.
 
 ### Test by hand
@@ -79,7 +79,7 @@ No migration is needed.
 
 ## Manual steps after Stage 4
 
-- [ ] **Apply migration 09** (`supabase/migrations/20261218000900_report_cache.sql`), after 07 and 08: paste it into the Supabase SQL editor and run it once. Until then the current week and month work, but every finished one fails with "The database is missing an update". It deletes no user data and is safe to run again.
+- [x] **Apply migration 09** (`supabase/migrations/20261218000900_report_cache.sql`), after 07 and 08: paste it into the Supabase SQL editor and run it once. Until then the current week and month work, but every finished one fails with "The database is missing an update". It deletes no user data and is safe to run again.
 - [ ] `cd backend && .venv/bin/pip install -r requirements.txt` (adds ReportLab and matplotlib), then restart the backend.
 - [ ] Optional demo account: `cd backend && .venv/bin/python scripts/seed_demo_user.py --confirm`. **It writes to the database in `backend/.env`.** It prints a random password once (or use `--password`). Running it again replaces the demo data only, and it refuses an account it did not create.
 
@@ -95,7 +95,7 @@ No migration is needed.
 
 ## Manual steps after Stage 5
 
-- [ ] **Apply migration 10** (`supabase/migrations/20261218001000_coach_notes.sql`), after 07, 08 and 09: paste it into the Supabase SQL editor and run it once. Until then suggestions and plateaus say "The database is missing an update". It deletes nothing and is safe to run again.
+- [x] **Apply migration 10** (`supabase/migrations/20261218001000_coach_notes.sql`), after 07, 08 and 09: paste it into the Supabase SQL editor and run it once. Until then suggestions and plateaus say "The database is missing an update". It deletes nothing and is safe to run again.
 - [ ] Restart the backend.
 - [ ] Optional: run `seed_demo_user.py --confirm` again (see Stage 4). The demo data now has one lift that is ready for more weight.
 
@@ -137,7 +137,7 @@ No migration is needed.
 - [x] Real analytics, reports and PDF (Stage 4; needs migration 09)
 - [x] Data-grounded coach, overload/plateau rules, weekly AI plan (Stage 5; needs migration 10)
 - [x] Rate limits, `ai_logs`, root `.env.example`, CI (Stage 0)
-- [ ] Deployment config (Stage 6)
+- [x] Deployment config (Stage 6)
 
 ## Decisions and notes for later stages
 
@@ -171,7 +171,7 @@ No migration is needed.
 - **AI schemas**: Gemini answers 400 to complex schemas (number bounds inside a long list: "too many states"), which looks like an outage. `provider_schema` therefore sends only the structure, with the limits as text, and Pydantic enforces them. Add new schemas to `AI_SCHEMAS` in `test_api.py`.
 - **Database errors** now become a clean 503 in one place (`core/errors.py`), so routes need no `try`.
 - `common-foods.json` holds typical values written from general knowledge, not from a food database.
-- **Stage 6, security**: rotate the service-role key, the Gemini key and the database password, and move the project from the legacy `anon`/`service_role` keys to the new publishable/secret API keys. Update every environment afterwards.
+- **Before deploying**: rotate the service-role key, the Gemini key and the database password, and move the project from the legacy `anon`/`service_role` keys to the new publishable/secret API keys. Update every environment afterwards.
 - **Pending AI logs**: a row left as `pending` means the server stopped mid-call. It still counts towards the limit.
 
 - **Server numbers** all live under the query key from `statsKey(userId)`. Every mutation that changes workouts, food, weight or the plan must invalidate it.
@@ -192,7 +192,38 @@ No migration is needed.
 - **Prompt leaks**: every AI answer that repeats 10 words in a row from its own system prompt is refused, for all features.
 - **AI limit**: notes, summaries, chat, meals and plans share the 10 requests per hour. Raise `AI_HOURLY_LIMIT` for a demo.
 - **Chat and weekly plan** stay in memory until the page is reloaded or the user signs out. Nothing is saved except the days the user saves as routines.
-- **Stage 6**: `favicon.ico` is missing (404), and the main JavaScript file is above Vite's 500 kB warning.
+- **Stage 6**: favicon and bundle size are fixed (see below).
+
+## Manual steps after Stage 6
+
+- [x] **Migration 11** (`20261218001100_revoke_internal_functions.sql`) was applied to the live project through the Supabase connector. The file is for new environments; running it again is safe.
+- [ ] **Restart the dev server**: `npm run dev` is now Vite itself (Express and `server.ts` are gone). Run `npm install` first.
+- [ ] Optional: delete `NODE_ENV`, `PORT` and `APP_URL` from the root `.env`. Nothing reads them any more, and `NODE_ENV=development` used to put the slow development version of React into `npm run build`. The build now ignores it.
+- [ ] **Rotate the keys** before deploying (service-role key, database password, Gemini key) and move to the new publishable/secret API keys. Update `backend/.env`.
+- [ ] **Deploy** with the steps in README.md -> Deploy: Render first, then put its address into `vercel.json`, then Vercel, then `ALLOWED_ORIGINS` and the Supabase URLs.
+- [ ] After deploying: the checks under README.md -> Deploy -> 4.
+- [ ] Before the viva: [DEMO_CHECKLIST.md](./DEMO_CHECKLIST.md).
+
+### What changed in Stage 6
+
+- **Clean-up**: `server.ts`, Express and 7 unused packages removed. The AI Studio mock-ups moved from `public/` (they were shipped to every visitor) to `docs/design/mockups/`. Old guides replaced by `docs/VIVA_GUIDE.md`. Real logo, favicon, page title and description.
+- **Frontend**: every page loads on its own; React and Supabase are separate files. The first visit loads about 550 kB instead of 1,634 kB. An error in one page shows a message with a Reload button instead of a blank screen. Two missing error states (coach card, routines) added.
+- **Security**: security headers on the backend (HSTS, `nosniff`, no framing, no referrer, `no-store` for the API) and on Vercel (Content Security Policy). Zod no longer tries `eval`, which the policy forbids. `test_security.py`: one isolation test per router, RLS on every table, the anonymous key sees nothing, one shared AI limit.
+- **Supabase client** no longer retries on top of TanStack Query. An unreachable database showed a spinner for about 30 seconds.
+- **Optional PWA**: manifest, icons and a service worker that keeps only `index.html` and `/assets/`. It never stores `/api` or Supabase answers; the end-to-end test checks this.
+- **End-to-end test** (`e2e/main-path.e2e.ts`) on a local Supabase with `AI_PROVIDER=mock`, which the backend refuses unless Supabase runs on this computer. CI runs it and the database tests.
+- **Deployment**: `vercel.json`, `render.yaml`, every environment variable documented in the README.
+
+## How Stage 6 was checked
+
+- **Backend tests on a real Supabase** (local, all migrations and the seed, by the Supabase CLI): 357 passed, 0 skipped (359 with migration 11). This is the first run against real Supabase rather than a stand-in.
+- **Live project, read only**: 16 tables, all with RLS. `ai_logs` and `coach_notes` have no policy, as intended. Migrations 07-10 are applied.
+- **Secrets**: no key in any tracked file or in the git history; only the public anon key is in `dist/`.
+- **End-to-end** in Google Chrome with the production security headers: register -> onboarding -> plan (2,209 kcal, checked by hand) -> workout (480 kg) -> meal -> weight -> weekly report -> PDF -> offline start. No console errors. This also covers the real PostgREST, which earlier stages could not test.
+- Every page with the demo user at 1280 and 390 px: no console errors, no failed request, no horizontal scrolling.
+- Migration 11 run twice on the local Supabase; `test_security.py` checks that `anon` and `authenticated` cannot execute `handle_new_user()`. Final run: 359 backend tests with the database, 270 passed and 89 skipped without it.
+- `EXPLAIN ANALYZE` of the report queries on 151 demo users: all below 35 ms (table in VIVA_GUIDE.md, section 8).
+- **Not checked**: a real deployment on Vercel and Render, a real Gemini answer in Stage 6, and the microphone.
 
 ## How Stage 5 was checked
 

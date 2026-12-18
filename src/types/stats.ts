@@ -1,10 +1,10 @@
 // Numbers calculated by the backend. Weights are always kg, days are the user's local dates.
 import type { MuscleGroup } from './vocab';
 
-export const RANGES = ['1w', '1m', '3m', '1y', 'all'] as const;
+const RANGES = ['1w', '1m', '3m', '1y', 'all'] as const;
 export type RangeKey = (typeof RANGES)[number];
 
-export interface WeighIn {
+interface WeighIn {
   measured_on: string;
   weight_kg: number;
 }

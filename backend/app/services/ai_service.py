@@ -24,6 +24,7 @@ from app.core.config import Settings
 from app.core.errors import AppError, ProviderError
 from app.core.rate_limit import Usage, UsageLog
 from app.services.fact_check import repeats_prompt, texts_in
+from app.services.mock_provider import MockProvider
 
 logger = logging.getLogger(__name__)
 T = TypeVar("T", bound=BaseModel)
@@ -181,6 +182,8 @@ class GrokProvider:
 
 
 def create_provider(settings: Settings) -> Provider:
+    if settings.ai_provider == "mock":
+        return MockProvider()
     return GrokProvider(settings) if settings.ai_provider == "grok" else GeminiProvider(settings)
 
 

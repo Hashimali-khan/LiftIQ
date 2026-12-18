@@ -7,7 +7,7 @@ import { Icon } from '../ui';
 
 export const SET_GRID = 'grid grid-cols-[2rem_minmax(0,1fr)_4.25rem_2.75rem_2.25rem_2.25rem_1.25rem] gap-1.5 items-center';
 
-export interface SetEdit {
+interface SetEdit {
   weight_kg?: number | null;
   reps?: number | null;
   rir?: number | null;

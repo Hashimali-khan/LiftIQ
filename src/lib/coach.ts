@@ -2,7 +2,7 @@ import type { ChatMessage, Lift, PlateauAlert, Suggestion } from '../types/coach
 import { formatShortDay } from './dates';
 import { formatWeight, formatWeightChange, inputDecimals, type WeightUnit } from './units';
 
-export const CHAT_HISTORY = 10; // same limit as the server
+const CHAT_HISTORY = 10; // same limit as the server
 export const MAX_MESSAGE = 2000;
 
 /** '82.5 kg × 8' */

@@ -27,6 +27,8 @@ export const supabase = createClient(
       autoRefreshToken: true,
       detectSessionInUrl: true,
     },
+    // TanStack Query already retries. Both together kept a spinner on screen for half a minute.
+    db: { retry: false },
     global: {
       // Without a limit, a dead connection would leave "Saving…" on screen forever.
       fetch: (input, init) => fetch(input, { ...init, signal: init?.signal ?? AbortSignal.timeout(20_000) }),

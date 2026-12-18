@@ -1,0 +1,24 @@
+# Local Supabase for the end-to-end test (npm run test:e2e). It is never linked to a live project.
+project_id = "liftiq-e2e"
+
+[api]
+port = 55321
+schemas = ["public"]
+max_rows = 1000
+
+[db]
+port = 55322
+major_version = 17
+
+# `supabase start` applies supabase/migrations in filename order and then this seed.
+[db.seed]
+enabled = true
+sql_paths = ["./seed.sql"]
+
+[auth]
+site_url = "http://localhost:4173"
+additional_redirect_urls = ["http://localhost:4173/reset-password"]
+
+[auth.email]
+enabled = true
+enable_confirmations = false

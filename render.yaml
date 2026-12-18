@@ -1,0 +1,33 @@
+# Render blueprint for the FastAPI backend. Steps: README.md -> Deploy.
+services:
+  - type: web
+    name: liftiq-api
+    runtime: python
+    plan: free
+    region: singapore # choose the region closest to your Supabase project
+    rootDir: backend
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /health
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.14.0
+      - key: AI_PROVIDER
+        value: gemini
+      - key: AI_HOURLY_LIMIT
+        value: 10
+      - key: AI_DAILY_LIMIT
+        value: 50
+      # Render asks for these once. They are never stored in the repository.
+      - key: DATABASE_URL
+        sync: false
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_SERVICE_ROLE_KEY
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: GEMINI_MODEL
+        sync: false
+      - key: ALLOWED_ORIGINS
+        sync: false

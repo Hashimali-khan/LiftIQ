@@ -1,3 +1,4 @@
+import './recovery'; // must run before the client below reads the URL
 import { createClient } from '@supabase/supabase-js';
 
 const supabaseUrl = import.meta.env.VITE_SUPABASE_URL || '';
@@ -25,6 +26,12 @@ export const supabase = createClient(
       persistSession: true,
       autoRefreshToken: true,
       detectSessionInUrl: true,
+    },
+    // TanStack Query already retries. Both together kept a spinner on screen for half a minute.
+    db: { retry: false },
+    global: {
+      // Without a limit, a dead connection would leave "Saving…" on screen forever.
+      fetch: (input, init) => fetch(input, { ...init, signal: init?.signal ?? AbortSignal.timeout(20_000) }),
     },
   }
 );

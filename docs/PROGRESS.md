@@ -1,6 +1,6 @@
 # LiftIQ progress
 
-Source of truth for scope: [LIFTIQ_COMPLETION_SPEC.md](./LIFTIQ_COMPLETION_SPEC.md). Last updated: 18 December 2026 (Stage 6).
+Source of truth for scope: [LIFTIQ_COMPLETION_SPEC.md](./LIFTIQ_COMPLETION_SPEC.md). Last updated: 18 December 2026 (Stage 7).
 
 ## Stages
 
@@ -11,7 +11,7 @@ Source of truth for scope: [LIFTIQ_COMPLETION_SPEC.md](./LIFTIQ_COMPLETION_SPEC.
 - [x] **Stage 4**: Weight, Today, analytics, reports and PDF (migration 09 applied to the live project)
 - [x] **Stage 5**: AI coach and insights (migration 10 applied to the live project)
 - [x] **Stage 6**: Hardening, deployment, docs (deploying is a manual step, see below)
-- [ ] **Stage 7**: Final verification
+- [ ] **Stage 7**: Final verification (review done; the end-to-end test and the 90 database tests still have to be run, see below)
 
 ## Manual steps after Stage 0
 
@@ -213,6 +213,23 @@ No migration is needed.
 - **Optional PWA**: manifest, icons and a service worker that keeps only `index.html` and `/assets/`. It never stores `/api` or Supabase answers; the end-to-end test checks this.
 - **End-to-end test** (`e2e/main-path.e2e.ts`) on a local Supabase with `AI_PROVIDER=mock`, which the backend refuses unless Supabase runs on this computer. CI runs it and the database tests.
 - **Deployment**: `vercel.json`, `render.yaml`, every environment variable documented in the README.
+
+## Stage 7: final review
+
+Fixed:
+
+- Analytics -> 1RM strength showed an estimated 1RM of 0 kg for bodyweight sets. They now have none, like in the coach.
+- Nutrition compared a past day from before the first plan with today's plan. It now says that no plan was active.
+- Muscle volume bars are now stronger in colour the larger their share (spec A6).
+
+Checked: lint, 63 Vitest tests, build, 270 backend tests without a database. The demo checklist in Chrome as the demo user, on the live data inside one transaction that was rolled back. A stand-in answered for Supabase Auth and PostgREST. A checksum of every table was the same before and after.
+
+Still open:
+
+- [ ] Restart Docker Desktop (its engine did not answer), then run the end-to-end test and the 90 database tests (README). One of them, `test_bodyweight_sets_have_no_e1rm`, is new and has never run.
+- [ ] The demo account has an unfinished "Push A" without sets. Delete it, or run the demo script again, before the demo.
+
+Known and not changed: the first bodyweight set of an exercise counts as an e1RM record in `log_workout_set` (needs a migration), and an AI report summary keeps the weight unit it was written in.
 
 ## How Stage 6 was checked
 

@@ -51,9 +51,10 @@ export const NutritionScreen: React.FC = () => {
 
   const entries = food.data ?? [];
   const meals = groupByMeal(entries);
-  // A past day is compared with the plan that was active then.
-  const pastTarget = day < today ? week.data?.days.find(({ date }) => date === day)?.target : null;
-  const targets = pastTarget ?? plan.data ?? null;
+  // A past day is compared only with the plan that was active then.
+  const isPast = day < today;
+  const source = isPast ? week : plan;
+  const targets = (isPast ? week.data?.days.find(({ date }) => date === day)?.target : plan.data) ?? null;
 
   return (
     <div className={pageClass}>
@@ -66,10 +67,12 @@ export const NutritionScreen: React.FC = () => {
         <LoadError what="your food" error={food.error} onRetry={food.refetch} />
       ) : (
         <DayTotalsCard totals={sumNutrients(entries)} entries={entries.length} targets={targets}>
-          {plan.isPending ? (
+          {source.isPending ? (
             <p role="status" className="text-xs text-outline">Loading your plan…</p>
-          ) : plan.data === undefined ? (
-            <LoadError what="your plan" error={plan.error} onRetry={plan.refetch} />
+          ) : source.data === undefined ? (
+            <LoadError what="your plan" error={source.error} onRetry={source.refetch} />
+          ) : isPast ? (
+            <p className="text-xs text-outline">No plan was active on this day.</p>
           ) : (
             <NoPlan />
           )}

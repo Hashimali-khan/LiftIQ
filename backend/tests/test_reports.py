@@ -295,6 +295,12 @@ def test_e1rm_needs_12_reps_or_fewer(ana):
     assert (last['best_e1rm_kg'], last['top_weight_kg'], last['top_reps']) == (None, 50, 13)
 
 
+def test_bodyweight_sets_have_no_e1rm(ana):
+    ana.workout('2026-03-20T10:00Z', ana.press, [(0, 8)])
+    last = ana.get(f'/analytics/exercise/{ana.press}', range='all')['sessions'][-1]
+    assert (last['best_e1rm_kg'], last['top_weight_kg'], last['top_reps']) == (None, 0, 8)
+
+
 def test_muscle_volume(ana):
     body = ana.get('/analytics/muscle-volume', range='all')
     assert {m['muscle_group']: m['volume_kg'] for m in body['muscles']} == {'chest': 1000 + 1120 + 450, 'back': 1200}

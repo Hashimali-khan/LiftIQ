@@ -18,7 +18,7 @@ export const MuscleBars: React.FC<{ muscles: MuscleVolume[]; unit: WeightUnit }>
             </span>
           </div>
           <div aria-hidden className="mt-1 h-2 rounded-r bg-surface-container-high">
-            <div className="h-full rounded-r bg-chart-bar" style={{ width: `${(100 * volume_kg) / top}%` }} />
+            <div className="h-full rounded-r bg-chart-bar" style={{ width: `${(100 * volume_kg) / top}%`, opacity: 0.45 + (0.55 * volume_kg) / top }} />
           </div>
         </li>
       ))}

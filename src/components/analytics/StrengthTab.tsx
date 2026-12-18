@@ -48,7 +48,7 @@ export const StrengthTab: React.FC<{ range: RangeKey }> = ({ range }) => {
         <>
           <dl className="grid grid-cols-2 gap-2.5">
             <StatTile label="Best estimated 1RM" icon="military_tech" value={rated.length ? e1rm(best) : '–'}
-              detail={rated.length ? 'In this range' : 'Needs a set of 12 reps or fewer'} />
+              detail={rated.length ? 'In this range' : 'Needs a weighted set of 12 reps or fewer'} />
             <StatTile label="Change in this range" icon="trending_up"
               value={rated.length > 1 ? formatWeightChange(rated.at(-1)!.best_e1rm_kg! - rated[0].best_e1rm_kg!, unit) : '–'}
               detail={rated.length > 1 ? 'First to last workout' : 'Needs 2 workouts'} />

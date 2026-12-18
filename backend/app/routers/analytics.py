@@ -27,10 +27,10 @@ TRAINED = text("""
     WHERE we.user_id = :me
     GROUP BY e.id ORDER BY sessions DESC, e.name""")
 EXERCISE = text("SELECT id, name FROM public.exercises WHERE id = :id AND (user_id IS NULL OR user_id = :me)")
-# Same formula and rep limit as workout_stats.e1rm_kg.
+# Same formula and rep limit as workout_stats.e1rm_kg. Sets without added weight have no 1RM.
 BEST_SETS = text("""
     SELECT s.id AS session_id, CAST(s.started_at AT TIME ZONE :tz AS date) AS date,
-           max(round(ws.weight_kg * (1 + ws.reps / 30.0), 2)) FILTER (WHERE ws.reps <= :max_reps) AS best_e1rm_kg,
+           max(round(ws.weight_kg * (1 + ws.reps / 30.0), 2)) FILTER (WHERE ws.reps <= :max_reps AND ws.weight_kg > 0) AS best_e1rm_kg,
            (array_agg(ws.weight_kg ORDER BY ws.weight_kg DESC, ws.reps DESC))[1] AS top_weight_kg,
            (array_agg(ws.reps ORDER BY ws.weight_kg DESC, ws.reps DESC))[1] AS top_reps
     FROM public.workout_sessions s

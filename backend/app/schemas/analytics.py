@@ -14,7 +14,7 @@ class TrainedExercise(Contract):
 class ExerciseSession(Contract):
     session_id: UUID
     date: date
-    best_e1rm_kg: float | None  # None if every set had more than 12 reps
+    best_e1rm_kg: float | None  # None without a weighted set of 12 reps or fewer
     top_weight_kg: float
     top_reps: int
 
